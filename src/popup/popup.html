@@ -1,2 +1,31 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><title>popup</title></head><body><script type="module" src="./popup.ts"></script></body></html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bilibili Dịch Phụ Đề</title>
+    <style>
+      :root { color-scheme: light dark; --accent: #fb7299; --muted: #888; }
+      body { margin: 0; width: 260px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      header { padding: 12px 14px 8px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+      header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+      .row { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; }
+      .row + .row { border-top: 1px solid rgba(127,127,127,.15); }
+      .warn { color: #e5484d; padding: 0 14px 6px; }
+      .hidden { display: none; }
+      footer { padding: 8px 14px 12px; }
+      a { color: var(--accent); text-decoration: none; cursor: pointer; }
+      input[type=checkbox] { appearance: none; width: 32px; height: 18px; border-radius: 9px; background: #bbb; position: relative; cursor: pointer; transition: background .15s; }
+      input[type=checkbox]::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+      input[type=checkbox]:checked { background: var(--accent); }
+      input[type=checkbox]:checked::after { left: 16px; }
+    </style>
+  </head>
+  <body>
+    <header><span class="dot"></span>Bilibili Dịch Phụ Đề</header>
+    <div id="nokey" class="warn hidden">Chưa có API key</div>
+    <label class="row">Bật dịch <input type="checkbox" id="enabled" /></label>
+    <label class="row hidden" id="videoRow">Tắt cho video này <input type="checkbox" id="disableVideo" /></label>
+    <footer><a id="openOptions">Cài đặt</a></footer>
+    <script type="module" src="./popup.ts"></script>
+  </body>
+</html>

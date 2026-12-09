@@ -5,7 +5,7 @@ export default defineManifest({
   name: 'Bilibili Dịch Phụ Đề',
   version: '0.1.0',
   description: 'Dịch video Bilibili sang tiếng Việt: dùng sub của Bilibili hoặc tự nghe âm thanh.',
-  permissions: ['storage'],
+  permissions: ['storage', 'activeTab'],
   host_permissions: ['https://api.groq.com/*'],
   background: { service_worker: 'src/background/service-worker.ts', type: 'module' },
   content_scripts: [

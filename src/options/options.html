@@ -1,2 +1,86 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><title>options</title></head><body><script type="module" src="./options.ts"></script></body></html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cài đặt · Bilibili Dịch Phụ Đề</title>
+    <style>
+      :root { color-scheme: light dark; --accent: #fb7299; --line: rgba(127,127,127,.2); --muted: #888; }
+      body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { max-width: 640px; margin: 0 auto; padding: 28px 20px 60px; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      .sub { color: var(--muted); margin: 0 0 24px; }
+      section { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+      h2 { font-size: 14px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+      label { display: block; margin: 10px 0 4px; font-weight: 500; }
+      .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+      input[type=text], input[type=password], input[type=number], select, textarea {
+        width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: transparent; }
+      textarea { min-height: 70px; resize: vertical; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+      .inline { display: flex; gap: 8px; }
+      .inline input { flex: 1; }
+      button { padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: transparent; font: inherit; cursor: pointer; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      #saved { position: fixed; right: 20px; bottom: 20px; background: #222; color: #fff; padding: 6px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; }
+      #saved.show { opacity: .9; }
+      #testOut { margin-top: 10px; padding: 10px; border-radius: 6px; background: rgba(127,127,127,.1); min-height: 1.5em; white-space: pre-wrap; }
+      #testOut.err { color: #e5484d; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Bilibili Dịch Phụ Đề</h1>
+      <p class="sub">Dịch video Bilibili sang tiếng Việt bằng sub có sẵn hoặc bằng cách nghe âm thanh.</p>
+
+      <section>
+        <h2>Kết nối</h2>
+        <label for="apiKey">API key</label>
+        <div class="inline"><input type="password" id="apiKey" autocomplete="off" spellcheck="false" /><button id="toggleKey">Hiện</button></div>
+        <div class="hint">Lấy miễn phí tại console.groq.com. Key chỉ lưu trong trình duyệt này.</div>
+        <label for="baseUrl">Base URL (chuẩn OpenAI)</label>
+        <input type="text" id="baseUrl" spellcheck="false" />
+      </section>
+
+      <section>
+        <h2>Model</h2>
+        <div class="grid">
+          <div><label for="tr0">Dịch: chính</label><input type="text" id="tr0" spellcheck="false" /></div>
+          <div><label for="tr1">Dịch: dự phòng</label><input type="text" id="tr1" spellcheck="false" /></div>
+          <div><label for="stt0">Nghe: chính</label><input type="text" id="stt0" spellcheck="false" /></div>
+          <div><label for="stt1">Nghe: dự phòng</label><input type="text" id="stt1" spellcheck="false" /></div>
+        </div>
+        <label for="languageMode">Ngôn ngữ nói</label>
+        <select id="languageMode">
+          <option value="zh">Tiếng Phổ thông</option>
+          <option value="auto">Tự nhận diện (tiếng Quảng, tiếng Nhật…)</option>
+        </select>
+      </section>
+
+      <section>
+        <h2>Hiển thị</h2>
+        <div class="grid">
+          <div>
+            <label for="displayMode">Kiểu phụ đề</label>
+            <select id="displayMode"><option value="bilingual">Song ngữ</option><option value="vi">Chỉ tiếng Việt</option></select>
+          </div>
+          <div><label for="fontSize">Cỡ chữ (px)</label><input type="number" id="fontSize" min="14" max="40" /></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Văn phong</h2>
+        <label for="stylePreset">Mẫu</label>
+        <select id="stylePreset"></select>
+        <label for="styleText">Hướng dẫn văn phong</label>
+        <textarea id="styleText"></textarea>
+        <label for="glossary">Bảng thuật ngữ</label>
+        <textarea id="glossary" placeholder="UP主 = UP chủ"></textarea>
+        <div class="hint">Mỗi dòng một cặp <code>gốc = dịch</code>.</div>
+        <p><button class="primary" id="testStyle">Thử văn phong</button></p>
+        <div id="testOut"></div>
+      </section>
+    </main>
+    <div id="saved">Đã lưu</div>
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>

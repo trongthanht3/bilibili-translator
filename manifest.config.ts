@@ -1,7 +1,5 @@
 import { defineManifest } from '@crxjs/vite-plugin'
-
-// Bilibili có thể chuyển hướng sang /en/video/… theo ngôn ngữ trình duyệt.
-const VIDEO_PAGES = ['https://www.bilibili.com/video/*', 'https://www.bilibili.com/en/video/*']
+import { VIDEO_PAGES } from './src/shared/pages.ts'
 
 export default defineManifest({
   manifest_version: 3,

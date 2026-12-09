@@ -1,1 +1,62 @@
-export {}
+import { TRANSLATE_PORT, type SwRequest, type TranslateMsg, type TranslateReq } from '../shared/messages'
+import { loadSettings } from '../shared/settings'
+import { openCache } from './cache'
+import { createHandlers, type Handlers } from './handlers'
+
+let handlersP: Promise<Handlers> | null = null
+
+function handlers(): Promise<Handlers> {
+  handlersP ??= openCache().then(async (cache) => {
+    void cache.prune(200).catch((e) => console.warn('[BLT] prune failed', e))
+    return createHandlers({ fetchImpl: (...a) => fetch(...a), getSettings: loadSettings, cache })
+  })
+  return handlersP
+}
+
+chrome.runtime.onMessage.addListener((msg: SwRequest, _sender, sendResponse) => {
+  ;(async () => {
+    const h = await handlers()
+    switch (msg.type) {
+      case 'getSettings':
+        return h.getSettings()
+      case 'loadCache':
+        return h.loadCache(msg.key)
+      case 'stt':
+        return h.stt(msg)
+      case 'testStyle':
+        try {
+          return { vi: await h.testStyle(msg.styleText, msg.glossary) }
+        } catch (e) {
+          return { error: String((e as Error)?.message ?? e) }
+        }
+      default:
+        return undefined
+    }
+  })().then(sendResponse, (e) => sendResponse({ error: String(e?.message ?? e) }))
+  return true
+})
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== TRANSLATE_PORT) return
+  const ac = new AbortController()
+  let alive = true
+  port.onDisconnect.addListener(() => {
+    alive = false
+    ac.abort()
+  })
+  port.onMessage.addListener(async (req: TranslateReq) => {
+    const h = await handlers()
+    await h.translate(
+      req,
+      (m: TranslateMsg) => {
+        if (alive) port.postMessage(m)
+      },
+      ac.signal,
+    )
+  })
+})
+
+chrome.runtime.onInstalled.addListener(async () => {
+  const s = await loadSettings()
+  if (!s.apiKey) chrome.runtime.openOptionsPage()
+})

@@ -123,6 +123,49 @@ describe('Session', () => {
     expect(deps.sw.stt.mock.calls.length).toBe(calls)
   })
 
+  it('stops and tells the user on a fatal STT error (final review I2)', async () => {
+    const { s, deps, play, status } = mkDeps({ stt: async () => ({ error: 'http', status: 401, message: 'HTTP 401: invalid key' }) })
+    await s.start()
+    await play(3)
+    const calls = deps.sw.stt.mock.calls.length
+    expect(status.some((x) => x?.includes('Kiểm tra API key'))).toBe(true)
+    await play(10)
+    expect(deps.sw.stt.mock.calls.length).toBe(calls)
+  }, 15000)
+
+  it('backs off exponentially on transient STT errors and shows them (final review I2)', async () => {
+    const { s, deps, play, status } = mkDeps({ stt: async () => ({ error: 'http', status: 500, message: 'HTTP 500: boom' }) })
+    await s.start()
+    await play(40)
+    // 3 s → 6 s → 12 s → 24 s: tối đa vài lượt (mỗi lượt ≤ 2 request) trong 40 s, thay vì ~26 lượt.
+    expect(deps.sw.stt.mock.calls.length).toBeLessThanOrEqual(10)
+    expect(status.some((x) => x?.startsWith('Lỗi nghe'))).toBe(true)
+  }, 30000)
+
+  it('skips a chunk after 3 failures (final review I2)', async () => {
+    const { s, deps, play } = mkDeps()
+    const stt = vi.fn(async (r: { plan: { ownFrom: number } }): Promise<SttResult> =>
+      r.plan.ownFrom === 0 ? { error: 'http', status: 400, message: 'HTTP 400: bad audio' } : { cues: [] },
+    )
+    ;(deps.sw as { stt: unknown }).stt = stt
+    await s.start()
+    await play(40)
+    const owned = stt.mock.calls.map(([r]) => r.plan.ownFrom)
+    expect(owned.filter((o: number) => o === 0)).toHaveLength(3)
+    expect(owned.some((o: number) => o > 0)).toBe(true)
+  }, 30000)
+
+  it('stops translating and tells the user on a fatal translation error (final review I2)', async () => {
+    const { s, deps, play, status } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }, { id: '300', start: 3, end: 4, zh: '再见' }] })
+    deps.sw.translate.mockImplementation(async () => {
+      throw new Error('HTTP 401: invalid key')
+    })
+    await s.start()
+    await play(10)
+    expect(deps.sw.translate).toHaveBeenCalledTimes(1)
+    expect(status.some((x) => x?.includes('Kiểm tra API key'))).toBe(true)
+  }, 15000)
+
   it('does nothing when disabled for this video', async () => {
     const { s, deps, play } = mkDeps({ settings: { disabledVideos: ['BV1'] } })
     await s.start()

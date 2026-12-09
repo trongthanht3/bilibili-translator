@@ -7,7 +7,7 @@ export type SwRequest =
   | { type: 'stt'; key: string; plan: ChunkPlan; offset: number; audioB64: string }
   | { type: 'testStyle'; styleText: string; glossary: string }
 
-export type SttResult = { cues: Cue[] } | { error: 'quota'; retryAt: number } | { error: 'http'; message: string }
+export type SttResult = { cues: Cue[] } | { error: 'quota'; retryAt: number } | { error: 'http'; status: number; message: string }
 
 export interface CacheResult {
   cues: Cue[]

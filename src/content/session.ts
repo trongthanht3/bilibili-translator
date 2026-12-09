@@ -28,6 +28,13 @@ export interface SessionDeps {
 
 const MAX_TICK_PLAY_SEC = 1
 const ERROR_BACKOFF_MS = 3000
+const MAX_BACKOFF_MS = 300_000
+const MAX_CHUNK_FAILURES = 3
+/** Lỗi không tự hết: key sai, không có quyền, model không tồn tại. */
+const FATAL_HTTP = [401, 403, 404]
+const backoffMs = (n: number) => Math.min(MAX_BACKOFF_MS, ERROR_BACKOFF_MS * 2 ** Math.max(0, n - 1))
+const shortMsg = (m: string) => m.split(/\r?\n/)[0].slice(0, 60)
+const fatalText = (status: number) => `Lỗi: Kiểm tra API key hoặc model (HTTP ${status})`
 const TRANSLATE_BATCH = 40
 const MAX_TRANSLATE_ATTEMPTS = 2
 const CONTEXT_CUES = 4
@@ -62,7 +69,14 @@ export class Session {
   private translateBlockedUntil = 0
   private attempts = new Map<string, number>()
   private lastStatus: string | null | undefined = undefined
-  private errorStatus: string | null = null
+  private fatalStatus: string | null = null
+  private sttFatal = false
+  private sttErrors = 0
+  private sttErrorStatus: string | null = null
+  private chunkFailures = new Map<number, number>()
+  private translateFatal = false
+  private trErrors = 0
+  private trErrorStatus: string | null = null
 
   constructor(
     private info: VideoInfo,
@@ -112,8 +126,7 @@ export class Session {
     } catch (e) {
       if (this.dead) return
       console.warn('[BLT] session start failed', e)
-      this.errorStatus = `Lỗi: ${(e as Error)?.message ?? e}`
-      this.setStatus(this.errorStatus)
+      this.setStatus(`Lỗi: ${shortMsg(String((e as Error)?.message ?? e))}`)
     }
   }
 
@@ -130,7 +143,7 @@ export class Session {
 
     if (visible) this.translateMissing(v.currentTime)
 
-    if (this.mode === 'audio' && this.scheduler && visible && this.played >= AUTOSTART_PLAYED_SEC) {
+    if (this.mode === 'audio' && this.scheduler && !this.sttFatal && visible && this.played >= AUTOSTART_PLAYED_SEC) {
       if (this.quotaStopped && now >= this.sttBlockedUntil) this.quotaStopped = false
       if (now >= this.sttBlockedUntil) {
         let job: ChunkPlan | null
@@ -167,25 +180,22 @@ export class Session {
       const r = await this.deps.sw.stt({ key: this.key, plan, offset: this.frags[plan.audioFrom].start, audioB64: toBase64(buf) })
       if (this.dead) return
       if ('error' in r) {
-        sched.fail(plan)
         if (r.error === 'quota') {
+          sched.fail(plan)
           this.quotaStopped = true
           this.sttBlockedUntil = r.retryAt
-        } else {
-          console.warn('[BLT] stt error', r.message)
-          this.sttBlockedUntil = this.deps.now() + ERROR_BACKOFF_MS
-        }
+        } else this.sttFailed(plan, r.status, r.message)
         return
       }
       this.store.upsert(r.cues)
       sched.complete(plan)
+      this.sttErrors = 0
+      this.sttErrorStatus = null
       const v = this.deps.video()
       if (v && this.deps.isVisible()) this.translateMissing(v.currentTime)
     } catch (e) {
       if (this.dead) return
-      console.warn('[BLT] chunk failed', e)
-      sched.fail(plan)
-      this.sttBlockedUntil = this.deps.now() + ERROR_BACKOFF_MS
+      this.sttFailed(plan, 0, String((e as Error)?.message ?? e))
     } finally {
       this.sttActive--
       if (!this.dead) {
@@ -195,8 +205,27 @@ export class Session {
     }
   }
 
+  private sttFailed(plan: ChunkPlan, status: number, message: string): void {
+    console.warn('[BLT] stt error', status, message)
+    const sched = this.scheduler!
+    if (FATAL_HTTP.includes(status)) {
+      sched.fail(plan)
+      this.sttFatal = true
+      this.fatalStatus = fatalText(status)
+      return
+    }
+    const n = (this.chunkFailures.get(plan.ownFrom) ?? 0) + 1
+    this.chunkFailures.set(plan.ownFrom, n)
+    // Đoạn hỏng mãi (ví dụ Groq từ chối dữ liệu) thì bỏ qua, không thử lại vô hạn.
+    if (n >= MAX_CHUNK_FAILURES) sched.complete(plan)
+    else sched.fail(plan)
+    this.sttErrors++
+    this.sttBlockedUntil = this.deps.now() + backoffMs(this.sttErrors)
+    this.sttErrorStatus = `Lỗi nghe: ${shortMsg(message)}`
+  }
+
   private translateMissing(t: number): void {
-    if (this.dead || this.translating || this.deps.now() < this.translateBlockedUntil) return
+    if (this.dead || this.translateFatal || this.translating || this.deps.now() < this.translateBlockedUntil) return
     const cues = this.store
       .missingVi(t - 5, 1000, t + TRANSLATE_AHEAD_SEC)
       .filter((c) => (this.attempts.get(c.id) ?? 0) < MAX_TRANSLATE_ATTEMPTS)
@@ -213,12 +242,27 @@ export class Session {
       .translate(req, (id, vi) => {
         if (!this.dead) this.store.setVi(id, vi)
       })
+      .then(() => {
+        this.trErrors = 0
+        this.trErrorStatus = null
+      })
       .catch((e) => {
         if (this.dead) return
         for (const c of cues) this.attempts.set(c.id, (this.attempts.get(c.id) ?? 1) - 1)
-        const quota = String((e as Error)?.message ?? e) === 'quota'
-        this.translateBlockedUntil = this.deps.now() + (quota ? 60_000 : ERROR_BACKOFF_MS)
-        this.errorStatus = quota ? 'Hết quota dịch, thử lại sau' : null
+        const msg = String((e as Error)?.message ?? e)
+        const status = Number(msg.match(/HTTP (\d+)/)?.[1] ?? 0)
+        console.warn('[BLT] translate error', msg)
+        if (msg === 'quota') {
+          this.translateBlockedUntil = this.deps.now() + 60_000
+          this.trErrorStatus = 'Hết quota dịch, thử lại sau'
+        } else if (FATAL_HTTP.includes(status)) {
+          this.translateFatal = true
+          this.fatalStatus = fatalText(status)
+        } else {
+          this.trErrors++
+          this.translateBlockedUntil = this.deps.now() + backoffMs(this.trErrors)
+          this.trErrorStatus = `Lỗi dịch: ${shortMsg(msg)}`
+        }
       })
       .finally(() => {
         this.translating = false
@@ -227,8 +271,11 @@ export class Session {
 
   private updateStatus(t: number): void {
     let s: string | null = null
-    if (this.quotaStopped) s = 'Hết quota nghe hôm nay'
-    else if (this.errorStatus && this.deps.now() < this.translateBlockedUntil) s = this.errorStatus
+    const now = this.deps.now()
+    if (this.fatalStatus) s = this.fatalStatus
+    else if (this.quotaStopped) s = 'Hết quota nghe hôm nay'
+    else if (this.sttErrorStatus && now < this.sttBlockedUntil) s = this.sttErrorStatus
+    else if (this.trErrorStatus && now < this.translateBlockedUntil) s = this.trErrorStatus
     else if (this.sttActive > 0) s = 'Đang nghe…'
     else if (this.translating) s = 'Đang dịch…'
     else if (this.mode === 'audio' && this.scheduler) {

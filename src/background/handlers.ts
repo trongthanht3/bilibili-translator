@@ -95,7 +95,7 @@ export function createHandlers(deps: HandlerDeps) {
         return { cues }
       } catch (e) {
         if (e instanceof QuotaError) return { error: 'quota', retryAt: e.retryAt }
-        return { error: 'http', message: String((e as Error)?.message ?? e) }
+        return { error: 'http', status: e instanceof HttpError ? e.status : 0, message: String((e as Error)?.message ?? e) }
       }
     },
 

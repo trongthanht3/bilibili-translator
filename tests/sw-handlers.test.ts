@@ -49,7 +49,7 @@ describe('stt handler', () => {
 
   it('reports other http errors', async () => {
     const { h } = await setup(() => new Response('bad', { status: 401 }))
-    expect(await h.stt({ key: 'v:1', plan, offset: 0, audioB64: b64 })).toMatchObject({ error: 'http' })
+    expect(await h.stt({ key: 'v:1', plan, offset: 0, audioB64: b64 })).toMatchObject({ error: 'http', status: 401 })
   })
 
   it('uses the last segment end for the final open-ended chunk', async () => {

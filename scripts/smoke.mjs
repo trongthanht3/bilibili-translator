@@ -58,11 +58,18 @@ try {
   await page.waitForLoadState('load')
   await page.waitForTimeout(3000)
   await page.waitForSelector('video', { timeout: 30000 })
-  await page.evaluate(() => {
-    const v = document.querySelector('video')
-    v.muted = true
-    void v.play()
-  })
+  // Player có thể bị dựng lại sau chuyển hướng: gọi play() đến khi video thật sự chạy.
+  for (let i = 0; i < 30; i++) {
+    const playing = await page.evaluate(() => {
+      const v = document.querySelector('video')
+      if (!v) return false
+      v.muted = true
+      if (v.paused) void v.play().catch(() => {})
+      return !v.paused && v.currentTime > 0
+    })
+    if (playing) break
+    await page.waitForTimeout(500)
+  }
   const t0 = Date.now()
   const readSub = () =>
     page.evaluate(() => document.querySelector('.blt-root')?.shadowRoot?.querySelector('.vi')?.textContent ?? '')

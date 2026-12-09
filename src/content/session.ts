@@ -159,9 +159,9 @@ export class Session {
     const sched = this.scheduler!
     this.sttActive++
     try {
-      const buf = await this.deps.main.fetchChunk(this.track!, this.init!, this.frags, plan.ownFrom, plan.audioTo)
+      const buf = await this.deps.main.fetchChunk(this.track!, this.init!, this.frags, plan.audioFrom, plan.audioTo)
       if (this.dead) return
-      const r = await this.deps.sw.stt({ key: this.key, plan, offset: this.frags[plan.ownFrom].start, audioB64: toBase64(buf) })
+      const r = await this.deps.sw.stt({ key: this.key, plan, offset: this.frags[plan.audioFrom].start, audioB64: toBase64(buf) })
       if (this.dead) return
       if ('error' in r) {
         sched.fail(plan)

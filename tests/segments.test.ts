@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isHallucination, segmentsToCues, type WhisperSegment } from '../src/core/segments'
 import { HALLUCINATION_PATTERNS } from '../src/shared/settings'
 
-const plan = { ownFrom: 11, ownTo: 17, audioTo: 18, ownStart: 55.15, ownEnd: 85.2 }
+const plan = { audioFrom: 11, ownFrom: 11, ownTo: 17, audioTo: 18, ownStart: 55.15, ownEnd: 85.2 }
 
 describe('segmentsToCues', () => {
   it('offsets timestamps and keeps only cues starting inside the owned range', () => {
@@ -35,5 +35,17 @@ describe('isHallucination', () => {
   it('matches known patterns ignoring whitespace', () => {
     expect(isHallucination('请不吝点赞 订阅 转发 打赏支持明镜与点点栏目', HALLUCINATION_PATTERNS)).toBe(true)
     expect(isHallucination('同学们早上好', HALLUCINATION_PATTERNS)).toBe(false)
+  })
+})
+
+describe('chunk boundary (final review I1)', () => {
+  it('drops a sentence the previous chunk owns when audio starts one fragment early', () => {
+    // Chunk B sở hữu [30, 60) nhưng audio bắt đầu từ 25 (audioFrom = ownFrom - 1).
+    const planB = { audioFrom: 5, ownFrom: 6, ownTo: 12, audioTo: 13, ownStart: 30, ownEnd: 60 }
+    const segs: WhisperSegment[] = [
+      { start: 3.0, end: 6.5, text: '我们今天来看看这个东西', avg_logprob: -0.2 }, // abs 28 → của chunk A
+      { start: 6.6, end: 8, text: '真的很好', avg_logprob: -0.2 }, // abs 31.6 → của B
+    ]
+    expect(segmentsToCues(segs, planB, 25, HALLUCINATION_PATTERNS).map((c) => c.zh)).toEqual(['真的很好'])
   })
 })

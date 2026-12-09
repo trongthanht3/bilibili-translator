@@ -9,8 +9,8 @@ const mk = () => new Scheduler(frags, SCHED_DEFAULTS)
 describe('Scheduler.next', () => {
   it('starts with a short urgent chunk, then a full chunk with overlap', () => {
     const s = mk()
-    expect(s.next(0)).toEqual({ ownFrom: 0, ownTo: 1, audioTo: 2, ownStart: 0, ownEnd: 5 })
-    expect(s.next(0)).toEqual({ ownFrom: 1, ownTo: 7, audioTo: 8, ownStart: 5, ownEnd: 35 })
+    expect(s.next(0)).toEqual({ audioFrom: 0, ownFrom: 0, ownTo: 1, audioTo: 2, ownStart: 0, ownEnd: 5 })
+    expect(s.next(0)).toEqual({ audioFrom: 0, ownFrom: 1, ownTo: 7, audioTo: 8, ownStart: 5, ownEnd: 35 })
   })
 
   it('caps concurrent plans at maxInFlight', () => {
@@ -39,7 +39,7 @@ describe('Scheduler.next', () => {
 
   it('jumps to the playhead with an urgent chunk after a seek', () => {
     const s = mk()
-    expect(s.next(100)).toMatchObject({ ownFrom: 20, ownTo: 21, ownStart: 100, ownEnd: 105 })
+    expect(s.next(100)).toMatchObject({ audioFrom: 19, ownFrom: 20, ownTo: 21, ownStart: 100, ownEnd: 105 })
   })
 
   it('skips cached ranges and uses a full chunk when not urgent', () => {
@@ -67,7 +67,7 @@ describe('Scheduler.next', () => {
 
   it('marks the final fragment chunk with ownEnd Infinity and no overlap past the end', () => {
     const s = mk()
-    expect(s.next(298)).toEqual({ ownFrom: 59, ownTo: 60, audioTo: 60, ownStart: 295, ownEnd: Infinity })
+    expect(s.next(298)).toEqual({ audioFrom: 58, ownFrom: 59, ownTo: 60, audioTo: 60, ownStart: 295, ownEnd: Infinity })
   })
 
   it('never exceeds maxInFlight while seeking repeatedly (Review Focus #3)', () => {

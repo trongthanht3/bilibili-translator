@@ -7,7 +7,7 @@ import type { Settings } from '../src/shared/types'
 
 let n = 0
 const settings: Settings = { ...DEFAULT_SETTINGS, apiKey: 'secret-key' }
-const plan = { ownFrom: 0, ownTo: 1, audioTo: 2, ownStart: 0, ownEnd: 5 }
+const plan = { audioFrom: 0, ownFrom: 0, ownTo: 1, audioTo: 2, ownStart: 0, ownEnd: 5 }
 const b64 = btoa('abc')
 
 type Route = (url: string, init: RequestInit) => Response | Promise<Response>

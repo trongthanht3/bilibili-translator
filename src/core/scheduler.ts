@@ -67,6 +67,7 @@ export class Scheduler {
 
     for (let i = g; i < ownTo; i++) this.state[i] = 'inflight'
     const plan: ChunkPlan = {
+      audioFrom: Math.max(0, g - this.cfg.overlapFrags),
       ownFrom: g,
       ownTo,
       audioTo: Math.min(ownTo + this.cfg.overlapFrags, n),

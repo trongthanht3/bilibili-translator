@@ -70,6 +70,16 @@ describe('Session', () => {
     expect(deps.sw.translate).toHaveBeenCalled()
   })
 
+  it('sends one fragment of audio before the owned range (final review I1)', async () => {
+    const { s, deps, play, video } = mkDeps()
+    await s.start()
+    video.currentTime = 100
+    await play(2.5)
+    // Plan khẩn cấp ở t=100: sở hữu fragment 20, audio từ fragment 19 tới 21.
+    expect(deps.main.fetchChunk).toHaveBeenCalledWith(expect.anything(), expect.anything(), frags, 19, 22)
+    expect(deps.sw.stt).toHaveBeenCalledWith(expect.objectContaining({ offset: 95, plan: expect.objectContaining({ ownFrom: 20, ownStart: 100 }) }))
+  })
+
   it('does not listen while the tab is hidden or the video is paused', async () => {
     const { s, deps, play, setVisible, video } = mkDeps()
     await s.start()

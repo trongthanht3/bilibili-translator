@@ -22,8 +22,12 @@ export interface AudioTrack {
   bandwidth: number
 }
 
-/** Chỉ số fragment; ownTo và audioTo là chặn trên không tính. ownEnd = Infinity nếu ownTo === số fragment. */
+/**
+ * Chỉ số fragment. Audio gửi đi là [audioFrom, audioTo), gồm phần sở hữu [ownFrom, ownTo) cộng thêm
+ * overlap ở hai đầu. ownTo và audioTo là chặn trên không tính. ownEnd = Infinity nếu ownTo === số fragment.
+ */
 export interface ChunkPlan {
+  audioFrom: number
   ownFrom: number
   ownTo: number
   audioTo: number

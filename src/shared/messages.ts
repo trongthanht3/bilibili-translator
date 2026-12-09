@@ -1,0 +1,45 @@
+import type { ChunkPlan, Cue, VideoInfo } from './types'
+
+// Isolated world → service worker (chrome.runtime.sendMessage)
+export type SwRequest =
+  | { type: 'getSettings' }
+  | { type: 'loadCache'; key: string }
+  | { type: 'stt'; key: string; plan: ChunkPlan; offset: number; audioB64: string }
+  | { type: 'testStyle'; styleText: string; glossary: string }
+
+export type SttResult = { cues: Cue[] } | { error: 'quota'; retryAt: number } | { error: 'http'; message: string }
+
+export interface CacheResult {
+  cues: Cue[]
+  covered: [number, number][]
+}
+
+export type TestStyleResult = { vi: string } | { error: string }
+
+// Port 'translate'
+export const TRANSLATE_PORT = 'translate'
+export interface TranslateReq {
+  key: string
+  cues: { id: string; zh: string }[]
+  context: { zh: string; vi: string }[]
+}
+export type TranslateMsg = { id: string; vi: string } | { done: true } | { error: string }
+
+// MAIN ↔ isolated (window.postMessage)
+export interface MainRequest {
+  source: 'blt-iso'
+  id: number
+  method: string
+  args: unknown[]
+}
+export interface MainResponse {
+  source: 'blt-main'
+  id: number
+  result?: unknown
+  error?: string
+}
+export interface MainEvent {
+  source: 'blt-main'
+  event: 'navigate'
+  video: VideoInfo | null
+}

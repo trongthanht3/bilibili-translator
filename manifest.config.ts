@@ -1,0 +1,17 @@
+import { defineManifest } from '@crxjs/vite-plugin'
+
+export default defineManifest({
+  manifest_version: 3,
+  name: 'Bilibili Dịch Phụ Đề',
+  version: '0.1.0',
+  description: 'Dịch video Bilibili sang tiếng Việt: dùng sub của Bilibili hoặc tự nghe âm thanh.',
+  permissions: ['storage'],
+  host_permissions: ['https://api.groq.com/*'],
+  background: { service_worker: 'src/background/service-worker.ts', type: 'module' },
+  content_scripts: [
+    { matches: ['https://www.bilibili.com/video/*'], js: ['src/content/main.iife.ts'], run_at: 'document_start', world: 'MAIN' },
+    { matches: ['https://www.bilibili.com/video/*'], js: ['src/content/isolated.iife.ts'], run_at: 'document_start' },
+  ],
+  action: { default_popup: 'src/popup/popup.html' },
+  options_page: 'src/options/options.html',
+})

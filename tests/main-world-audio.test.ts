@@ -26,3 +26,13 @@ describe('fetchRange', () => {
     await expect(fetchRange(track, 0, 1, fakeFetch({ 'https://a/main': 403, 'https://b/backup': -1 }))).rejects.toBeInstanceOf(TrackExpiredError)
   })
 })
+
+import { parseVideoUrl } from '../src/content/main-world'
+
+describe('parseVideoUrl', () => {
+  it('handles locale-prefixed pages and the p parameter', () => {
+    expect(parseVideoUrl('https://www.bilibili.com/en/video/BV1BUCiztE9z/?p=2')).toEqual({ bvid: 'BV1BUCiztE9z', p: 2 })
+    expect(parseVideoUrl('https://www.bilibili.com/video/BV1x')).toEqual({ bvid: 'BV1x', p: 1 })
+    expect(parseVideoUrl('https://www.bilibili.com/')).toBeNull()
+  })
+})

@@ -12,7 +12,7 @@ async function main() {
   $('openOptions').addEventListener('click', () => chrome.runtime.openOptionsPage())
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-  const bvid = tab?.url?.match(/bilibili\.com\/video\/(BV\w+)/)?.[1]
+  const bvid = tab?.url?.match(/bilibili\.com\/(?:\w+\/)?video\/(BV\w+)/)?.[1]
   if (!bvid) return
   $('videoRow').classList.remove('hidden')
   const box = $<HTMLInputElement>('disableVideo')

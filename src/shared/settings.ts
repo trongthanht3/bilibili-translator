@@ -83,3 +83,14 @@ export async function saveSettings(p: Partial<Settings>): Promise<void> {
   const cur = await loadSettings()
   await chrome.storage.local.set({ settings: { ...cur, ...p } })
 }
+
+/** Các trường mà đổi thì phải khởi động lại session (dịch lại / nghe lại). Hiển thị thì áp dụng trực tiếp. */
+const RESTART_KEYS: (keyof Settings)[] = ['enabled', 'apiKey', 'baseUrl', 'sttModels', 'translateModels', 'languageMode', 'styleText', 'glossary']
+
+export function needsRestart(oldS: Partial<Settings> | undefined, newS: Partial<Settings>, bvid: string): boolean {
+  if (!oldS) return true
+  for (const k of RESTART_KEYS) if (JSON.stringify(oldS[k]) !== JSON.stringify(newS[k])) return true
+  const wasOff = (oldS.disabledVideos ?? []).includes(bvid)
+  const isOff = (newS.disabledVideos ?? []).includes(bvid)
+  return wasOff !== isOff
+}

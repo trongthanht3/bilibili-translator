@@ -27,7 +27,7 @@ function mkDeps(over: { settings?: Partial<PublicSettings>; sub?: Cue[] | null; 
       getSettings: vi.fn(async () => ({ ...pub, ...over.settings })),
       loadCache: vi.fn(async () => ({ translations: {}, ...(over.cache ?? { cues: [], covered: [] }) })),
       stt: vi.fn(over.stt ?? (async () => ({ cues: [{ id: '100', start: 1, end: 2, zh: '你好' }] }) as SttResult)),
-      translate: vi.fn(async (req: { cues: { id: string }[] }, onLine: (id: string, vi: string) => void) => {
+      translate: vi.fn(async (req: { cues: { id: string }[] }, onLine: (id: string, vi: string) => void, _signal?: AbortSignal) => {
         req.cues.forEach((c) => onLine(c.id, `vi-${c.id}`))
       }),
     },
@@ -54,7 +54,7 @@ describe('Session', () => {
     await play(5)
     expect(deps.sw.stt).not.toHaveBeenCalled()
     expect(deps.main.getAudioTrack).not.toHaveBeenCalled()
-    expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ key: 'BV1:7', cues: [{ id: '0', zh: '你好' }] }), expect.any(Function))
+    expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ key: 'BV1:7', cues: [{ id: '0', zh: '你好' }] }), expect.any(Function), expect.any(AbortSignal))
     s.renderNow()
     expect(deps.overlay.render).toHaveBeenLastCalledWith(expect.objectContaining({ id: '0', vi: 'vi-0' }), 'bilingual', 22)
   })
@@ -109,7 +109,7 @@ describe('Session', () => {
     await s.start()
     await play(4)
     expect(deps.sw.stt).not.toHaveBeenCalled()
-    expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ cues: [{ id: '100', zh: '你好' }] }), expect.any(Function))
+    expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ cues: [{ id: '100', zh: '你好' }] }), expect.any(Function), expect.any(AbortSignal))
   })
 
   it('stops listening after a quota error', async () => {
@@ -165,6 +165,34 @@ describe('Session', () => {
     expect(deps.sw.translate).toHaveBeenCalledTimes(1)
     expect(status.some((x) => x?.includes('Kiểm tra API key'))).toBe(true)
   }, 15000)
+
+  it('applies display changes without restarting (final review I3)', async () => {
+    const { s, deps } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好', vi: 'Xin chào' }] })
+    await s.start()
+    s.applyDisplay('vi', 30)
+    s.renderNow()
+    expect(deps.overlay.render).toHaveBeenLastCalledWith(expect.objectContaining({ id: '0' }), 'vi', 30)
+  })
+
+  it('aborts the in-flight translation on destroy (final review I3)', async () => {
+    const { s, deps, play } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
+    deps.sw.translate.mockImplementation(() => new Promise(() => {}))
+    await s.start()
+    await play(1)
+    const signal = deps.sw.translate.mock.calls[0][2] as AbortSignal
+    expect(signal.aborted).toBe(false)
+    s.destroy()
+    expect(signal.aborted).toBe(true)
+  })
+
+  it('gives up on a stalled translation stream and retries (final review I4)', async () => {
+    const { s, deps, play } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
+    deps.sw.translate.mockImplementation(() => new Promise(() => {}))
+    await s.start()
+    await play(40)
+    expect(deps.sw.translate.mock.calls.length).toBeGreaterThanOrEqual(2)
+    expect((deps.sw.translate.mock.calls[0][2] as AbortSignal).aborted).toBe(true)
+  }, 30000)
 
   it('does nothing when disabled for this video', async () => {
     const { s, deps, play } = mkDeps({ settings: { disabledVideos: ['BV1'] } })

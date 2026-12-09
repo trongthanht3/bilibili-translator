@@ -1,6 +1,7 @@
 // Điểm vào isolated world: quản lý vòng đời Session theo video đang mở.
 import { TRANSLATE_PORT, type SttResult, type SwRequest, type TranslateMsg, type TranslateReq } from '../shared/messages'
-import type { AudioTrack, Cue, Fragment, PublicSettings, VideoInfo } from '../shared/types'
+import { needsRestart } from '../shared/settings'
+import type { AudioTrack, Cue, Fragment, PublicSettings, Settings, VideoInfo } from '../shared/types'
 import { callMain, onMainEvent } from './bridge'
 import { Overlay, findPlayerHost } from './overlay'
 import { Session, type SessionDeps } from './session'
@@ -12,16 +13,20 @@ function send<T>(msg: SwRequest): Promise<T> {
   return chrome.runtime.sendMessage(msg) as Promise<T>
 }
 
-function translateViaPort(req: TranslateReq, onLine: (id: string, vi: string) => void): Promise<void> {
+function translateViaPort(req: TranslateReq, onLine: (id: string, vi: string) => void, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new Error('aborted'))
     const port = chrome.runtime.connect({ name: TRANSLATE_PORT })
     let settled = false
     const finish = (err?: string) => {
       if (settled) return
       settled = true
-      port.disconnect()
+      signal.removeEventListener('abort', onAbort)
+      port.disconnect() // SW nhận onDisconnect → hủy stream tới Groq
       err ? reject(new Error(err)) : resolve()
     }
+    const onAbort = () => finish('aborted')
+    signal.addEventListener('abort', onAbort)
     port.onMessage.addListener((m: TranslateMsg) => {
       if ('id' in m) onLine(m.id, m.vi)
       else if ('done' in m) finish()
@@ -107,7 +112,11 @@ const frame = () => {
 }
 requestAnimationFrame(frame)
 
-// Đổi cài đặt (văn phong, hiển thị, bật/tắt) → khởi động lại session cho video hiện tại.
+// Đổi cài đặt: hiển thị thì áp dụng ngay; văn phong, model, bật/tắt video này thì khởi động lại session.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.settings && current) void switchTo(current)
+  if (area !== 'local' || !changes.settings || !current) return
+  const oldS = changes.settings.oldValue as Partial<Settings> | undefined
+  const newS = changes.settings.newValue as Settings
+  if (needsRestart(oldS, newS, current.bvid)) void switchTo(current)
+  else if (newS) session?.applyDisplay(newS.displayMode, newS.fontSize)
 })

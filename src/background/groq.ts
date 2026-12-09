@@ -2,6 +2,14 @@ import { HttpError } from '../core/model-pool'
 import type { WhisperSegment } from '../core/segments'
 import { parseSse } from '../core/translate'
 
+export const STT_TIMEOUT_MS = 60_000
+export const CHAT_TIMEOUT_MS = 60_000
+
+function withTimeout(ms: number, signal?: AbortSignal): AbortSignal {
+  const t = AbortSignal.timeout(ms)
+  return signal ? AbortSignal.any([signal, t]) : t
+}
+
 async function ensureOk(r: Response): Promise<void> {
   if (r.ok) return
   const ra = r.headers.get('retry-after')
@@ -26,7 +34,7 @@ export async function* streamChat(opts: {
     method: 'POST',
     headers: { Authorization: `Bearer ${opts.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(opts.body),
-    signal: opts.signal,
+    signal: withTimeout(CHAT_TIMEOUT_MS, opts.signal),
   })
   await ensureOk(r)
   if (!r.body) return
@@ -48,6 +56,7 @@ export async function transcribe(opts: {
   model: string
   audio: Uint8Array
   language: 'zh' | null
+  signal?: AbortSignal
 }): Promise<WhisperSegment[]> {
   const fd = new FormData()
   fd.append('model', opts.model)
@@ -58,6 +67,7 @@ export async function transcribe(opts: {
     method: 'POST',
     headers: { Authorization: `Bearer ${opts.apiKey}` },
     body: fd,
+    signal: withTimeout(STT_TIMEOUT_MS, opts.signal),
   })
   await ensureOk(r)
   const j = await r.json()

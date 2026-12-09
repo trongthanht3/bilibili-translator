@@ -17,7 +17,7 @@ export interface SessionDeps {
     loadCache(key: string): Promise<CacheResult>
     stt(r: { key: string; plan: ChunkPlan; offset: number; audioB64: string }): Promise<SttResult>
     /** Reject khi lỗi (message 'quota' nếu hết quota dịch). */
-    translate(r: TranslateReq, onLine: (id: string, vi: string) => void): Promise<void>
+    translate(r: TranslateReq, onLine: (id: string, vi: string) => void, signal: AbortSignal): Promise<void>
   }
   /** Bilibili có thể thay thẻ <video>, nên đọc qua getter. */
   video(): { currentTime: number; paused: boolean } | null
@@ -36,6 +36,8 @@ const backoffMs = (n: number) => Math.min(MAX_BACKOFF_MS, ERROR_BACKOFF_MS * 2 *
 const shortMsg = (m: string) => m.split(/\r?\n/)[0].slice(0, 60)
 const fatalText = (status: number) => `Lỗi: Kiểm tra API key hoặc model (HTTP ${status})`
 const TRANSLATE_BATCH = 40
+/** Stream dịch không xong sau ngần này thì coi như treo: hủy và thử lại. */
+const TRANSLATE_STALL_MS = 30_000
 const MAX_TRANSLATE_ATTEMPTS = 2
 const CONTEXT_CUES = 4
 /** Chỉ dịch trong cửa sổ chạy trước (cộng một đoạn dư), để không đốt quota dịch cả video. */
@@ -66,6 +68,9 @@ export class Session {
   private sttBlockedUntil = 0
   private quotaStopped = false
   private translating = false
+  private trAbort: AbortController | null = null
+  private trStartedAt = 0
+  private trSeq = 0
   private translateBlockedUntil = 0
   private attempts = new Map<string, number>()
   private lastStatus: string | null | undefined = undefined
@@ -141,6 +146,15 @@ export class Session {
     }
     this.lastTick = now
 
+    if (this.translating && now - this.trStartedAt > TRANSLATE_STALL_MS) {
+      console.warn('[BLT] translate stalled, aborting')
+      this.trAbort?.abort()
+      this.translating = false
+      this.trSeq++ // bỏ qua kết quả muộn của request treo
+      this.trErrors++
+      this.translateBlockedUntil = now + backoffMs(this.trErrors)
+      this.trErrorStatus = 'Lỗi dịch: quá thời gian'
+    }
     if (visible) this.translateMissing(v.currentTime)
 
     if (this.mode === 'audio' && this.scheduler && !this.sttFatal && visible && this.played >= AUTOSTART_PLAYED_SEC) {
@@ -160,6 +174,10 @@ export class Session {
     this.deps.overlay.render(this.store.at(v.currentTime), this.settings.displayMode, this.settings.fontSize)
   }
 
+  applyDisplay(displayMode: PublicSettings['displayMode'], fontSize: number): void {
+    if (this.settings) this.settings = { ...this.settings, displayMode, fontSize }
+  }
+
   cueCount(): number {
     return this.store.size()
   }
@@ -167,6 +185,7 @@ export class Session {
   destroy(): void {
     if (this.dead) return
     this.dead = true
+    this.trAbort?.abort()
     this.store.clear()
     this.deps.overlay.destroy()
   }
@@ -233,21 +252,30 @@ export class Session {
     if (!cues.length) return
     for (const c of cues) this.attempts.set(c.id, (this.attempts.get(c.id) ?? 0) + 1)
     this.translating = true
+    this.trStartedAt = this.deps.now()
+    const seq = ++this.trSeq
+    const ac = new AbortController()
+    this.trAbort = ac
     const req: TranslateReq = {
       key: this.key,
       cues: cues.map((c) => ({ id: c.id, zh: c.zh })),
       context: this.store.contextBefore(cues[0].start, CONTEXT_CUES),
     }
     this.deps.sw
-      .translate(req, (id, vi) => {
-        if (!this.dead) this.store.setVi(id, vi)
-      })
+      .translate(
+        req,
+        (id, vi) => {
+          if (!this.dead) this.store.setVi(id, vi)
+        },
+        ac.signal,
+      )
       .then(() => {
+        if (seq !== this.trSeq) return
         this.trErrors = 0
         this.trErrorStatus = null
       })
       .catch((e) => {
-        if (this.dead) return
+        if (this.dead || seq !== this.trSeq) return
         for (const c of cues) this.attempts.set(c.id, (this.attempts.get(c.id) ?? 1) - 1)
         const msg = String((e as Error)?.message ?? e)
         const status = Number(msg.match(/HTTP (\d+)/)?.[1] ?? 0)
@@ -265,7 +293,7 @@ export class Session {
         }
       })
       .finally(() => {
-        this.translating = false
+        if (seq === this.trSeq) this.translating = false
       })
   }
 

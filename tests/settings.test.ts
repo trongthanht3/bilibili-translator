@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, STYLE_PRESETS, promptHash, reasoningParams, videoKey } from '../src/shared/settings'
+import { DEFAULT_SETTINGS, STYLE_PRESETS, needsRestart, promptHash, reasoningParams, videoKey } from '../src/shared/settings'
 
 describe('reasoningParams', () => {
   it('disables reasoning for qwen and lowers it for gpt-oss', () => {
@@ -29,5 +29,24 @@ describe('defaults', () => {
     expect(DEFAULT_SETTINGS.displayMode).toBe('bilingual')
     expect(DEFAULT_SETTINGS.fontSize).toBe(22)
     expect(DEFAULT_SETTINGS.apiKey).toBe('')
+  })
+})
+
+describe('needsRestart (final review I3)', () => {
+  const base = { ...DEFAULT_SETTINGS, apiKey: 'k' }
+  it('ignores display-only changes', () => {
+    expect(needsRestart(base, { ...base, fontSize: 30, displayMode: 'vi' }, 'BV1')).toBe(false)
+  })
+  it('ignores disabling another video', () => {
+    expect(needsRestart(base, { ...base, disabledVideos: ['BV9'] }, 'BV1')).toBe(false)
+  })
+  it('restarts when this video is toggled or translation inputs change', () => {
+    expect(needsRestart(base, { ...base, disabledVideos: ['BV1'] }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, enabled: false }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, styleText: 'x' }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, glossary: 'a = b' }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, translateModels: ['m'] }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, apiKey: 'k2' }, 'BV1')).toBe(true)
+    expect(needsRestart(undefined, base, 'BV1')).toBe(true)
   })
 })

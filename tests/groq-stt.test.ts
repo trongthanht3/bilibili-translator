@@ -30,6 +30,12 @@ describe('transcribe', () => {
     expect(file.type).toBe('audio/mp4')
   })
 
+  it('passes a timeout signal to fetch (final review I4)', async () => {
+    const { calls, fetchImpl } = capture(ok())
+    await transcribe({ fetchImpl, baseUrl: 'https://x/v1', apiKey: 'k', model: 'm', audio: new Uint8Array([1]), language: 'zh' })
+    expect(calls[0].init.signal).toBeInstanceOf(AbortSignal)
+  })
+
   it('omits language in auto mode', async () => {
     const { calls, fetchImpl } = capture(ok())
     await transcribe({ fetchImpl, baseUrl: 'https://x/v1', apiKey: 'k', model: 'm', audio: new Uint8Array([1]), language: null })

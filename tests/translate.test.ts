@@ -64,6 +64,16 @@ describe('streamChat', () => {
     expect(out).toEqual(['A', 'B'])
   })
 
+  it('passes a timeout signal even without a caller signal (final review I4)', async () => {
+    let init: RequestInit | undefined
+    const fetchImpl = (async (_u: string, i: RequestInit) => {
+      init = i
+      return new Response('data: [DONE]\n\n', { status: 200 })
+    }) as unknown as typeof fetch
+    for await (const _ of streamChat({ fetchImpl, baseUrl: 'https://x/v1', apiKey: 'k', body: {} })) void _
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
+  })
+
   it('throws HttpError on 429', async () => {
     const fetchImpl = (async () => new Response('{}', { status: 429, headers: { 'retry-after': '7' } })) as unknown as typeof fetch
     const gen = streamChat({ fetchImpl, baseUrl: 'https://x/v1', apiKey: 'k', body: {} })

@@ -1,0 +1,57 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { Overlay, findPlayerHost } from '../src/content/overlay'
+
+function setup() {
+  document.body.innerHTML = '<div class="bpx-player-container"><video></video></div>'
+  const host = findPlayerHost(document)!
+  return { host, ov: new Overlay(host) }
+}
+const text = (host: HTMLElement, sel: string) => host.querySelector('.blt-root')!.shadowRoot!.querySelector(sel) as HTMLElement
+
+describe('Overlay', () => {
+  it('finds the bilibili player container', () => {
+    const { host } = setup()
+    expect(host.className).toBe('bpx-player-container')
+  })
+
+  it('renders bilingual and vi-only modes', () => {
+    const { host, ov } = setup()
+    ov.render({ id: '0', start: 0, end: 1, zh: '你好', vi: 'Xin chào' }, 'bilingual', 22)
+    expect(text(host, '.vi').textContent).toBe('Xin chào')
+    expect(text(host, '.zh').textContent).toBe('你好')
+    expect(text(host, '.zh').style.display).not.toBe('none')
+    expect(text(host, '.vi').style.fontSize).toBe('22px')
+    ov.render({ id: '0', start: 0, end: 1, zh: '你好', vi: 'Xin chào' }, 'vi', 22)
+    expect(text(host, '.zh').style.display).toBe('none')
+  })
+
+  it('shows zh in the main line until a translation arrives', () => {
+    const { host, ov } = setup()
+    ov.render({ id: '0', start: 0, end: 1, zh: '你好' }, 'bilingual', 22)
+    expect(text(host, '.vi').textContent).toBe('你好')
+    expect(text(host, '.zh').style.display).toBe('none')
+  })
+
+  it('clears on null and shows status', () => {
+    const { host, ov } = setup()
+    ov.render({ id: '0', start: 0, end: 1, zh: 'a', vi: 'A' }, 'bilingual', 22)
+    ov.render(null, 'bilingual', 22)
+    expect(text(host, '.vi').textContent).toBe('')
+    ov.setStatus('Đang nghe…')
+    expect(text(host, '.status').textContent).toBe('Đang nghe…')
+    ov.setStatus(null)
+    expect(text(host, '.status').style.display).toBe('none')
+  })
+
+  it('removes itself on destroy', () => {
+    const { host, ov } = setup()
+    ov.destroy()
+    expect(host.querySelector('.blt-root')).toBeNull()
+  })
+
+  it('falls back to the video parent', () => {
+    document.body.innerHTML = '<div id="wrap"><video></video></div>'
+    expect(findPlayerHost(document)!.id).toBe('wrap')
+  })
+})

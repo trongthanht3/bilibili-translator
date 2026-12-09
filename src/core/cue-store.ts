@@ -46,9 +46,10 @@ export class CueStore {
     return t < c.end ? c : null
   }
 
-  missingVi(from: number, limit: number): Cue[] {
+  /** Cue chưa dịch có end > from và start < until, theo thứ tự thời gian. */
+  missingVi(from: number, limit: number, until = Infinity): Cue[] {
     return this.list()
-      .filter((c) => c.zh !== '' && c.vi === undefined && c.end > from)
+      .filter((c) => c.zh !== '' && c.vi === undefined && c.end > from && c.start < until)
       .slice(0, limit)
   }
 

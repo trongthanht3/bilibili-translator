@@ -31,6 +31,8 @@ const ERROR_BACKOFF_MS = 3000
 const TRANSLATE_BATCH = 40
 const MAX_TRANSLATE_ATTEMPTS = 2
 const CONTEXT_CUES = 4
+/** Chỉ dịch trong cửa sổ chạy trước (cộng một đoạn dư), để không đốt quota dịch cả video. */
+const TRANSLATE_AHEAD_SEC = SCHED_DEFAULTS.lookaheadSec + 5 * SCHED_DEFAULTS.chunkFrags
 
 export function toBase64(buf: ArrayBuffer): string {
   const u = new Uint8Array(buf)
@@ -125,7 +127,7 @@ export class Session {
     }
     this.lastTick = now
 
-    this.translateMissing(v.currentTime)
+    if (visible) this.translateMissing(v.currentTime)
 
     if (this.mode === 'audio' && this.scheduler && visible && this.played >= AUTOSTART_PLAYED_SEC) {
       if (this.quotaStopped && now >= this.sttBlockedUntil) this.quotaStopped = false
@@ -177,7 +179,7 @@ export class Session {
       this.store.upsert(r.cues)
       sched.complete(plan)
       const v = this.deps.video()
-      if (v) this.translateMissing(v.currentTime)
+      if (v && this.deps.isVisible()) this.translateMissing(v.currentTime)
     } catch (e) {
       if (this.dead) return
       console.warn('[BLT] chunk failed', e)
@@ -195,7 +197,7 @@ export class Session {
   private translateMissing(t: number): void {
     if (this.dead || this.translating || this.deps.now() < this.translateBlockedUntil) return
     const cues = this.store
-      .missingVi(t - 5, 1000)
+      .missingVi(t - 5, 1000, t + TRANSLATE_AHEAD_SEC)
       .filter((c) => (this.attempts.get(c.id) ?? 0) < MAX_TRANSLATE_ATTEMPTS)
       .slice(0, TRANSLATE_BATCH)
     if (!cues.length) return

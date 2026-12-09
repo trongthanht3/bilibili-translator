@@ -131,6 +131,22 @@ describe('Session', () => {
     expect(last[0].vi).toBeUndefined()
   })
 
+  it('only translates cues inside the lookahead window, and not while hidden (final review C1)', async () => {
+    const long: Cue[] = Array.from({ length: 1200 }, (_, i) => ({ id: String(i * 300), start: i * 3, end: i * 3 + 3, zh: `句${i}` }))
+    const { s, deps, play, video, setVisible } = mkDeps({ sub: long })
+    await s.start()
+    setVisible(false)
+    await play(3)
+    expect(deps.sw.translate).not.toHaveBeenCalled()
+    setVisible(true)
+    video.currentTime = 10
+    video.paused = true
+    await play(6)
+    const starts = deps.sw.translate.mock.calls.flatMap(([req]) => req.cues.map((c: { id: string }) => Number(c.id) / 100))
+    expect(starts.length).toBeGreaterThan(0)
+    expect(Math.max(...starts)).toBeLessThan(10 + 90 + 30)
+  }, 15000)
+
   it('ignores late results after destroy (Review Focus #1)', async () => {
     let resolveStt!: (r: SttResult) => void
     const { s, deps, play } = mkDeps({ stt: () => new Promise<SttResult>((r) => (resolveStt = r)) })

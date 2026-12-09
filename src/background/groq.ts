@@ -1,5 +1,6 @@
 import { HttpError } from '../core/model-pool'
 import type { WhisperSegment } from '../core/segments'
+import { parseSse } from '../core/translate'
 
 async function ensureOk(r: Response): Promise<void> {
   if (r.ok) return
@@ -12,6 +13,32 @@ async function ensureOk(r: Response): Promise<void> {
     // bỏ qua
   }
   throw new HttpError(r.status, `HTTP ${r.status}: ${text.slice(0, 300)}`, retryAfterSec)
+}
+
+export async function* streamChat(opts: {
+  fetchImpl: typeof fetch
+  baseUrl: string
+  apiKey: string
+  body: object
+  signal?: AbortSignal
+}): AsyncGenerator<string> {
+  const r = await opts.fetchImpl(`${opts.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${opts.apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(opts.body),
+    signal: opts.signal,
+  })
+  await ensureOk(r)
+  if (!r.body) return
+  const reader = r.body.getReader()
+  const dec = new TextDecoder()
+  const carry = { buf: '' }
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    for (const d of parseSse(dec.decode(value, { stream: true }), carry)) yield d
+  }
+  for (const d of parseSse('\n', carry)) yield d
 }
 
 export async function transcribe(opts: {

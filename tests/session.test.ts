@@ -1,0 +1,140 @@
+import { describe, expect, it, vi } from 'vitest'
+import { Session, type SessionDeps } from '../src/content/session'
+import { DEFAULT_SETTINGS } from '../src/shared/settings'
+import type { SttResult } from '../src/shared/messages'
+import type { Cue, Fragment, PublicSettings } from '../src/shared/types'
+
+const { apiKey: _k, ...pub } = DEFAULT_SETTINGS
+const info = { bvid: 'BV1', cid: 7, p: 1, duration: 300, title: 't' }
+const frags: Fragment[] = Array.from({ length: 60 }, (_, i) => ({ index: i, start: 5 * i, dur: 5, offset: i * 10, size: 10 }))
+const flush = async () => {
+  for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0))
+}
+
+function mkDeps(over: { settings?: Partial<PublicSettings>; sub?: Cue[] | null; cache?: { cues: Cue[]; covered: [number, number][] }; stt?: () => Promise<SttResult> } = {}) {
+  let clock = 0
+  const video = { currentTime: 0, paused: false }
+  let visible = true
+  const status: (string | null)[] = []
+  const deps = {
+    main: {
+      getAudioTrack: vi.fn(async () => ({ url: 'u', backupUrls: [], initRange: [0, 1] as [number, number], indexRange: [2, 3] as [number, number], bandwidth: 1 })),
+      getFragments: vi.fn(async () => ({ frags, init: new ArrayBuffer(2) })),
+      fetchChunk: vi.fn(async () => new Uint8Array([1, 2, 3]).buffer),
+      getSubtitle: vi.fn(async () => over.sub ?? null),
+    },
+    sw: {
+      getSettings: vi.fn(async () => ({ ...pub, ...over.settings })),
+      loadCache: vi.fn(async () => over.cache ?? { cues: [], covered: [] }),
+      stt: vi.fn(over.stt ?? (async () => ({ cues: [{ id: '100', start: 1, end: 2, zh: '你好' }] }) as SttResult)),
+      translate: vi.fn(async (req: { cues: { id: string }[] }, onLine: (id: string, vi: string) => void) => {
+        req.cues.forEach((c) => onLine(c.id, `vi-${c.id}`))
+      }),
+    },
+    video: () => video,
+    overlay: { render: vi.fn(), setStatus: vi.fn((s: string | null) => void status.push(s)), destroy: vi.fn() },
+    isVisible: () => visible,
+    now: () => clock,
+  } satisfies SessionDeps
+  const play = async (sec: number) => {
+    for (let t = 0; t < sec * 2; t++) {
+      clock += 500
+      s.tick()
+      await flush()
+    }
+  }
+  const s = new Session(info, deps)
+  return { s, deps, video, status, play, setVisible: (v: boolean) => (visible = v), advance: (ms: number) => (clock += ms) }
+}
+
+describe('Session', () => {
+  it('uses Bilibili subtitles and never calls STT (acceptance #3)', async () => {
+    const { s, deps, play } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
+    await s.start()
+    await play(5)
+    expect(deps.sw.stt).not.toHaveBeenCalled()
+    expect(deps.main.getAudioTrack).not.toHaveBeenCalled()
+    expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ key: 'BV1:7', cues: [{ id: '0', zh: '你好' }] }), expect.any(Function))
+    s.renderNow()
+    expect(deps.overlay.render).toHaveBeenLastCalledWith(expect.objectContaining({ id: '0', vi: 'vi-0' }), 'bilingual', 22)
+  })
+
+  it('starts listening after 2 s of visible playback with an urgent first chunk', async () => {
+    const { s, deps, play } = mkDeps()
+    await s.start()
+    await play(1)
+    expect(deps.sw.stt).not.toHaveBeenCalled()
+    await play(1.5)
+    expect(deps.main.fetchChunk).toHaveBeenCalledWith(expect.anything(), expect.anything(), frags, 0, 2)
+    expect(deps.sw.stt).toHaveBeenCalledWith(expect.objectContaining({ key: 'BV1:7', offset: 0, audioB64: btoa('\x01\x02\x03') }))
+    expect(deps.sw.translate).toHaveBeenCalled()
+  })
+
+  it('does not listen while the tab is hidden or the video is paused', async () => {
+    const { s, deps, play, setVisible, video } = mkDeps()
+    await s.start()
+    setVisible(false)
+    await play(4)
+    expect(deps.sw.stt).not.toHaveBeenCalled()
+    setVisible(true)
+    video.paused = true
+    await play(4)
+    expect(deps.sw.stt).not.toHaveBeenCalled()
+  })
+
+  it('uses the cache without STT when the whole video is covered (acceptance #5, #8)', async () => {
+    const { s, deps, play } = mkDeps({ cache: { cues: [{ id: '100', start: 1, end: 2, zh: '你好' }], covered: [[0, 300]] } })
+    await s.start()
+    await play(4)
+    expect(deps.sw.stt).not.toHaveBeenCalled()
+    expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ cues: [{ id: '100', zh: '你好' }] }), expect.any(Function))
+  })
+
+  it('stops listening after a quota error', async () => {
+    const { s, deps, play, status } = mkDeps({ stt: async () => ({ error: 'quota', retryAt: 9e15 }) })
+    await s.start()
+    await play(3)
+    const calls = deps.sw.stt.mock.calls.length
+    expect(calls).toBeGreaterThan(0)
+    expect(status).toContain('Hết quota nghe hôm nay')
+    await play(3)
+    expect(deps.sw.stt.mock.calls.length).toBe(calls)
+  })
+
+  it('does nothing when disabled for this video', async () => {
+    const { s, deps, play } = mkDeps({ settings: { disabledVideos: ['BV1'] } })
+    await s.start()
+    await play(4)
+    expect(deps.sw.loadCache).not.toHaveBeenCalled()
+    expect(deps.sw.stt).not.toHaveBeenCalled()
+  })
+
+  it('stops retranslating cues the model keeps skipping (Review Focus #4)', async () => {
+    const { s, deps, play } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
+    deps.sw.translate.mockImplementation(async () => {})
+    await s.start()
+    await play(10)
+    expect(deps.sw.translate.mock.calls.length).toBe(2)
+    s.renderNow()
+    const last = deps.overlay.render.mock.calls.at(-1) as unknown as [Cue, string, number]
+    expect(last[0]).toMatchObject({ zh: '你好' })
+    expect(last[0].vi).toBeUndefined()
+  })
+
+  it('ignores late results after destroy (Review Focus #1)', async () => {
+    let resolveStt!: (r: SttResult) => void
+    const { s, deps, play } = mkDeps({ stt: () => new Promise<SttResult>((r) => (resolveStt = r)) })
+    await s.start()
+    await play(2.5)
+    expect(deps.sw.stt).toHaveBeenCalled()
+    s.destroy()
+    const renders = deps.overlay.render.mock.calls.length
+    resolveStt({ cues: [{ id: '100', start: 1, end: 2, zh: '你好' }] })
+    await flush()
+    s.renderNow()
+    s.tick()
+    expect(s.cueCount()).toBe(0)
+    expect(deps.overlay.render.mock.calls.length).toBe(renders)
+    expect(deps.sw.translate).not.toHaveBeenCalled()
+  })
+})

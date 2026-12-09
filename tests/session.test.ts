@@ -11,7 +11,7 @@ const flush = async () => {
   for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0))
 }
 
-function mkDeps(over: { settings?: Partial<PublicSettings>; sub?: Cue[] | null; cache?: { cues: Cue[]; covered: [number, number][] }; stt?: () => Promise<SttResult> } = {}) {
+function mkDeps(over: { settings?: Partial<PublicSettings>; sub?: Cue[] | null; cache?: { cues: Cue[]; covered: [number, number][]; translations?: Record<string, string> }; stt?: () => Promise<SttResult> } = {}) {
   let clock = 0
   const video = { currentTime: 0, paused: false }
   let visible = true
@@ -25,7 +25,7 @@ function mkDeps(over: { settings?: Partial<PublicSettings>; sub?: Cue[] | null; 
     },
     sw: {
       getSettings: vi.fn(async () => ({ ...pub, ...over.settings })),
-      loadCache: vi.fn(async () => over.cache ?? { cues: [], covered: [] }),
+      loadCache: vi.fn(async () => ({ translations: {}, ...(over.cache ?? { cues: [], covered: [] }) })),
       stt: vi.fn(over.stt ?? (async () => ({ cues: [{ id: '100', start: 1, end: 2, zh: '你好' }] }) as SttResult)),
       translate: vi.fn(async (req: { cues: { id: string }[] }, onLine: (id: string, vi: string) => void) => {
         req.cues.forEach((c) => onLine(c.id, `vi-${c.id}`))
@@ -57,6 +57,18 @@ describe('Session', () => {
     expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ key: 'BV1:7', cues: [{ id: '0', zh: '你好' }] }), expect.any(Function))
     s.renderNow()
     expect(deps.overlay.render).toHaveBeenLastCalledWith(expect.objectContaining({ id: '0', vi: 'vi-0' }), 'bilingual', 22)
+  })
+
+  it('reuses cached translations for Bilibili subtitle cues (final review C2)', async () => {
+    const { s, deps, play } = mkDeps({
+      sub: [{ id: '0', start: 0, end: 2, zh: '你好' }, { id: '200', start: 2, end: 4, zh: '再见' }],
+      cache: { cues: [], covered: [], translations: { '0': 'Xin chào', '200': 'Tạm biệt' } },
+    })
+    await s.start()
+    await play(3)
+    expect(deps.sw.translate).not.toHaveBeenCalled()
+    s.renderNow()
+    expect(deps.overlay.render).toHaveBeenLastCalledWith(expect.objectContaining({ id: '0', vi: 'Xin chào' }), 'bilingual', 22)
   })
 
   it('starts listening after 2 s of visible playback with an urgent first chunk', async () => {

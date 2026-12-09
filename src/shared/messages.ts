@@ -12,6 +12,8 @@ export type SttResult = { cues: Cue[] } | { error: 'quota'; retryAt: number } | 
 export interface CacheResult {
   cues: Cue[]
   covered: [number, number][]
+  /** Bản dịch theo id cho văn phong hiện tại, gồm cả cue sub Bilibili (không nằm trong transcript). */
+  translations: Record<string, string>
 }
 
 export type TestStyleResult = { vi: string } | { error: string }

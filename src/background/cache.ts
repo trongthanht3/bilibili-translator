@@ -2,7 +2,8 @@ import { openDB, type IDBPDatabase } from 'idb'
 import type { Cue } from '../shared/types'
 
 export interface VideoCache {
-  load(key: string, promptHash: string): Promise<{ cues: Cue[]; covered: [number, number][] }>
+  /** translations: bản dịch theo id (kể cả cue không có trong transcript, ví dụ sub Bilibili). */
+  load(key: string, promptHash: string): Promise<{ cues: Cue[]; covered: [number, number][]; translations: Record<string, string> }>
   addTranscript(key: string, cues: Cue[], range: [number, number]): Promise<void>
   addTranslations(key: string, promptHash: string, map: Record<string, string>): Promise<void>
   prune(maxVideos: number): Promise<void>
@@ -40,10 +41,10 @@ export async function openCache(dbName = 'blt-cache', now: () => number = () => 
   return {
     async load(key, promptHash) {
       const rec = (await db.get(T, key)) as TranscriptRec | undefined
-      if (!rec) return { cues: [], covered: [] }
+      const tr = ((await db.get(V, `${key}|${promptHash}`)) as Record<string, string> | undefined) ?? {}
+      if (!rec) return { cues: [], covered: [], translations: tr }
       rec.lastAccess = now()
       await db.put(T, rec, key)
-      const tr = ((await db.get(V, `${key}|${promptHash}`)) as Record<string, string> | undefined) ?? {}
       const cues = rec.cues
         .map((c) => {
           const vi = tr[c.id] ?? (c.zh === '' ? c.vi : undefined)
@@ -52,7 +53,7 @@ export async function openCache(dbName = 'blt-cache', now: () => number = () => 
           return out
         })
         .sort((a, b) => a.start - b.start)
-      return { cues, covered: rec.covered }
+      return { cues, covered: rec.covered, translations: tr }
     },
 
     async addTranscript(key, cues, range) {
@@ -73,9 +74,12 @@ export async function openCache(dbName = 'blt-cache', now: () => number = () => 
 
     async addTranslations(key, promptHash, map) {
       const k = `${key}|${promptHash}`
-      const tx = db.transaction(V, 'readwrite')
-      const cur = ((await tx.store.get(k)) as Record<string, string> | undefined) ?? {}
-      await tx.store.put({ ...cur, ...map }, k)
+      const tx = db.transaction([T, V], 'readwrite')
+      const cur = ((await tx.objectStore(V).get(k)) as Record<string, string> | undefined) ?? {}
+      await tx.objectStore(V).put({ ...cur, ...map }, k)
+      // Video chỉ có sub Bilibili không có transcript: tạo bản ghi rỗng để LRU prune vẫn dọn được.
+      const rec = (await tx.objectStore(T).get(key)) as TranscriptRec | undefined
+      await tx.objectStore(T).put(rec ? { ...rec, lastAccess: now() } : { cues: [], covered: [], lastAccess: now() }, key)
       await tx.done
     },
 

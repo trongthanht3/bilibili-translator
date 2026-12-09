@@ -1,6 +1,6 @@
 import { CueStore } from '../core/cue-store'
 import { Scheduler } from '../core/scheduler'
-import type { SttResult, TranslateReq } from '../shared/messages'
+import type { CacheResult, SttResult, TranslateReq } from '../shared/messages'
 import { AUTOSTART_PLAYED_SEC, SCHED_DEFAULTS, videoKey } from '../shared/settings'
 import type { AudioTrack, ChunkPlan, Cue, Fragment, PublicSettings, VideoInfo } from '../shared/types'
 import type { Overlay } from './overlay'
@@ -14,7 +14,7 @@ export interface SessionDeps {
   }
   sw: {
     getSettings(): Promise<PublicSettings>
-    loadCache(key: string): Promise<{ cues: Cue[]; covered: [number, number][] }>
+    loadCache(key: string): Promise<CacheResult>
     stt(r: { key: string; plan: ChunkPlan; offset: number; audioB64: string }): Promise<SttResult>
     /** Reject khi lỗi (message 'quota' nếu hết quota dịch). */
     translate(r: TranslateReq, onLine: (id: string, vi: string) => void): Promise<void>
@@ -92,6 +92,7 @@ export class Session {
       if (this.dead) return
       if (sub && sub.length) {
         this.store.upsert(sub)
+        for (const [id, vi] of Object.entries(cache.translations ?? {})) this.store.setVi(id, vi)
         this.mode = 'subtitle'
         this.ready = true
         this.setStatus(null)

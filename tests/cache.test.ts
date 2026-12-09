@@ -43,7 +43,14 @@ describe('VideoCache', () => {
 
   it('returns empty data for unknown videos', async () => {
     const c = await fresh()
-    expect(await c.load('x:1', 'h')).toEqual({ cues: [], covered: [] })
+    expect(await c.load('x:1', 'h')).toEqual({ cues: [], covered: [], translations: {} })
+  })
+
+  it('returns translations even without a transcript (subtitle videos, final review C2)', async () => {
+    const c = await fresh()
+    await c.addTranslations('s:1', 'h1', { '0': 'Xin chào' })
+    expect(await c.load('s:1', 'h1')).toEqual({ cues: [], covered: [], translations: { '0': 'Xin chào' } })
+    expect((await c.load('s:1', 'h2')).translations).toEqual({})
   })
 
   it('prunes least recently used videos', async () => {

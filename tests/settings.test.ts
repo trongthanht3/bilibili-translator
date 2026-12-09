@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, STYLE_PRESETS, needsRestart, promptHash, reasoningParams, videoKey } from '../src/shared/settings'
+import {
+  DEFAULT_SETTINGS,
+  MAX_VIDEO_PROFILES,
+  STYLE_PRESETS,
+  migrateSettings,
+  needsRestart,
+  profileFor,
+  promptHash,
+  reasoningParams,
+  setVideoProfile,
+  videoKey,
+  withVideoStyle,
+} from '../src/shared/settings'
 
 describe('reasoningParams', () => {
   it('disables reasoning for qwen and lowers it for gpt-oss', () => {
@@ -25,7 +37,9 @@ describe('defaults', () => {
     expect(DEFAULT_SETTINGS.translateModels[0]).toBe('qwen/qwen3.8-27b')
     expect(DEFAULT_SETTINGS.sttModels).toEqual(['whisper-large-v3', 'whisper-large-v3-turbo'])
     expect(DEFAULT_SETTINGS.baseUrl).toBe('https://api.groq.com/openai/v1')
-    expect(DEFAULT_SETTINGS.styleText).toBe(STYLE_PRESETS.natural.text)
+    expect(DEFAULT_SETTINGS.profiles.map((p) => p.id)).toEqual(['natural', 'young', 'formal', 'game'])
+    expect(DEFAULT_SETTINGS.profiles[0].text).toBe(STYLE_PRESETS.natural.text)
+    expect(DEFAULT_SETTINGS.defaultProfileId).toBe('natural')
     expect(DEFAULT_SETTINGS.displayMode).toBe('bilingual')
     expect(DEFAULT_SETTINGS.fontSize).toBe(22)
     expect(DEFAULT_SETTINGS.apiKey).toBe('')
@@ -43,10 +57,53 @@ describe('needsRestart (final review I3)', () => {
   it('restarts when this video is toggled or translation inputs change', () => {
     expect(needsRestart(base, { ...base, disabledVideos: ['BV1'] }, 'BV1')).toBe(true)
     expect(needsRestart(base, { ...base, enabled: false }, 'BV1')).toBe(true)
-    expect(needsRestart(base, { ...base, styleText: 'x' }, 'BV1')).toBe(true)
-    expect(needsRestart(base, { ...base, glossary: 'a = b' }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, defaultProfileId: 'game' }, 'BV1')).toBe(true)
     expect(needsRestart(base, { ...base, translateModels: ['m'] }, 'BV1')).toBe(true)
     expect(needsRestart(base, { ...base, apiKey: 'k2' }, 'BV1')).toBe(true)
     expect(needsRestart(undefined, base, 'BV1')).toBe(true)
+  })
+})
+
+describe('style profiles', () => {
+  const profiles = [
+    { id: 'a', name: 'A', text: 'văn A', glossary: 'x = y' },
+    { id: 'b', name: 'B', text: 'văn B', glossary: '' },
+  ]
+  const base = { ...DEFAULT_SETTINGS, profiles, defaultProfileId: 'a', videoProfiles: { BV1: 'b' } }
+
+  it('resolves the video profile, then the default, then the first', () => {
+    expect(profileFor(base, 'BV1').id).toBe('b')
+    expect(profileFor(base, 'BV2').id).toBe('a')
+    expect(profileFor({ ...base, defaultProfileId: 'gone', videoProfiles: { BV1: 'gone' } }, 'BV1').id).toBe('a')
+    expect(withVideoStyle(base, 'BV2')).toMatchObject({ styleText: 'văn A', glossary: 'x = y' })
+    expect(withVideoStyle(base, 'BV1')).toMatchObject({ styleText: 'văn B', glossary: '' })
+  })
+
+  it('restarts only sessions whose resolved profile changed', () => {
+    expect(needsRestart(base, { ...base, videoProfiles: { BV1: 'a' } }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, videoProfiles: { BV1: 'a' } }, 'BV2')).toBe(false)
+    const editedB = { ...base, profiles: [profiles[0], { ...profiles[1], text: 'mới' }] }
+    expect(needsRestart(base, editedB, 'BV1')).toBe(true)
+    expect(needsRestart(base, editedB, 'BV2')).toBe(false)
+    const renamedB = { ...base, profiles: [profiles[0], { ...profiles[1], name: 'Tên mới' }] }
+    expect(needsRestart(base, renamedB, 'BV1')).toBe(false)
+  })
+
+  it('sets, clears and caps per-video profiles', () => {
+    expect(setVideoProfile({}, 'BV1', 'game')).toEqual({ BV1: 'game' })
+    expect(setVideoProfile({ BV1: 'game' }, 'BV1', null)).toEqual({})
+    let m: Record<string, string> = {}
+    for (let i = 0; i <= MAX_VIDEO_PROFILES; i++) m = setVideoProfile(m, `BV${i}`, 'x')
+    expect(Object.keys(m)).toHaveLength(MAX_VIDEO_PROFILES)
+    expect('BV0' in m).toBe(false)
+  })
+
+  it('migrates an old custom style into a profile', () => {
+    const m = migrateSettings({ styleText: 'Kiểu riêng của tôi', glossary: 'UP主 = UP chủ', stylePreset: 'custom' })
+    const mine = m.profiles!.find((p) => p.text === 'Kiểu riêng của tôi')!
+    expect(mine).toMatchObject({ name: 'Của tôi', glossary: 'UP主 = UP chủ' })
+    expect(m.defaultProfileId).toBe(mine.id)
+    expect(migrateSettings({ styleText: STYLE_PRESETS.young.text, stylePreset: 'young' }).defaultProfileId).toBe('young')
+    expect(migrateSettings({ profiles, defaultProfileId: 'b' })).toMatchObject({ profiles, defaultProfileId: 'b' })
   })
 })

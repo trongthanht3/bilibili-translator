@@ -34,9 +34,10 @@ try {
   }, key)
 
   // Options: chọn "Trẻ trung" rồi thử văn phong.
+  if (!process.env.BLT_SKIP_OPTIONS) {
   const opt = await ctx.newPage()
   await opt.goto(`chrome-extension://${extId}/src/options/options.html`)
-  await opt.selectOption('#stylePreset', 'young')
+  await opt.selectOption('#profileSelect', 'young')
   let out = ''
   for (let i = 0; i < 2; i++) {
     await opt.click('#testStyle')
@@ -46,9 +47,9 @@ try {
   }
   if (!VI.test(out) || /Lỗi/.test(out)) throw new Error('Thử văn phong thất bại')
   console.log('PASS options')
-  // Trả về văn phong mặc định để smoke chạy với cài đặt chuẩn.
-  await opt.selectOption('#stylePreset', 'natural')
+  if (process.env.BLT_SHOT) await opt.screenshot({ path: process.env.BLT_SHOT, fullPage: true })
   await opt.close()
+  }
   if (optionsOnly) process.exit(0)
 
   const page = await ctx.newPage()
@@ -98,12 +99,12 @@ try {
     }
     return null
   }
-  const first = await waitVi(t0, 25000)
-  if (!first) throw new Error('Không thấy câu dịch trong 25 s')
+  const first = await waitVi(t0, Number(process.env.BLT_WAIT ?? 25000))
+  if (!first) throw new Error(`Không thấy câu dịch trong ${Number(process.env.BLT_WAIT ?? 25000) / 1000} s`)
   console.log(`PASS first line after ${((Date.now() - t0) / 1000).toFixed(1)}s →`, first)
 
   const t1 = Date.now()
-  await page.evaluate(() => (document.querySelector('video').currentTime = 600))
+  await page.evaluate(() => { const v = document.querySelector('video'); v.currentTime = Math.min(600, Math.floor(v.duration * 0.6)) })
   const afterSeek = await waitVi(t1, 20000, first)
   if (!afterSeek) throw new Error('Không thấy câu dịch sau khi tua')
   console.log(`PASS seek after ${((Date.now() - t1) / 1000).toFixed(1)}s →`, afterSeek)

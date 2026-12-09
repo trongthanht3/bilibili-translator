@@ -12,6 +12,9 @@
       .row + .row { border-top: 1px solid rgba(127,127,127,.15); }
       .warn { color: #e5484d; padding: 0 14px 6px; }
       .hidden { display: none; }
+      .block { padding: 8px 14px; border-top: 1px solid rgba(127,127,127,.15); }
+      .block .label { margin-bottom: 6px; }
+      select { width: 100%; padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(127,127,127,.35); font: inherit; background: transparent; }
       footer { padding: 8px 14px 12px; }
       a { color: var(--accent); text-decoration: none; cursor: pointer; }
       input[type=checkbox] { appearance: none; width: 32px; height: 18px; border-radius: 9px; background: #bbb; position: relative; cursor: pointer; transition: background .15s; }
@@ -25,7 +28,11 @@
     <div id="nokey" class="warn hidden">Chưa có API key</div>
     <label class="row">Bật dịch <input type="checkbox" id="enabled" /></label>
     <label class="row hidden" id="videoRow">Tắt cho video này <input type="checkbox" id="disableVideo" /></label>
-    <footer><a id="openOptions">Cài đặt</a></footer>
+    <div class="block hidden" id="profileRow">
+      <div class="label">Văn phong cho video này</div>
+      <select id="videoProfile"></select>
+    </div>
+    <footer><a id="openOptions">Cài đặt và quản lý profile</a></footer>
     <script type="module" src="./popup.ts"></script>
   </body>
 </html>

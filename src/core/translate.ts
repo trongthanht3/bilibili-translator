@@ -1,5 +1,4 @@
-import { reasoningParams } from '../shared/settings'
-import type { Settings } from '../shared/types'
+import { reasoningParams, type StyleInput } from '../shared/settings'
 
 export const SYSTEM_PROMPT =
   'Bạn dịch phụ đề video Bilibili sang tiếng Việt. Mỗi dòng đầu vào có dạng `số|câu gốc`. Trả về mỗi dòng một bản dịch dạng `số|bản dịch`, giữ nguyên số và thứ tự, không thêm giải thích hay dòng nào khác. Câu gốc là kết quả nhận dạng giọng nói tự động nên có thể sai chữ đồng âm và thiếu dấu câu: dịch theo nghĩa hợp ngữ cảnh. Bản dịch ngắn gọn, dễ đọc trên phụ đề.'
@@ -8,7 +7,7 @@ export function buildTranslateBody(
   model: string,
   items: { zh: string }[],
   context: { zh: string; vi: string }[],
-  s: Pick<Settings, 'styleText' | 'glossary'>,
+  s: StyleInput,
 ): object {
   let system = SYSTEM_PROMPT
   if (s.styleText.trim()) system += `\n\nVăn phong: ${s.styleText.trim()}`

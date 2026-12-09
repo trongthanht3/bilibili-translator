@@ -77,6 +77,38 @@ describe('translate handler', () => {
   })
 })
 
+describe('per-video profile in the service worker', () => {
+  it('translates with the video style and caches under its own hash', async () => {
+    const bodies: any[] = []
+    const cache = await openCache(`sw-${++n}`)
+    const s2: Settings = {
+      ...settings,
+      profiles: [
+        { id: 'def', name: 'Mặc định', text: 'mặc định', glossary: '' },
+        { id: 'yo', name: 'Trẻ', text: 'Trẻ trung', glossary: 'UP主 = UP chủ' },
+      ],
+      defaultProfileId: 'def',
+      videoProfiles: { BV1: 'yo' },
+    }
+    const h = createHandlers({
+      fetchImpl: mkFetch((_u, init) => {
+        bodies.push(JSON.parse(String(init.body)))
+        return sse('1|A')
+      }),
+      getSettings: async () => s2,
+      cache,
+    })
+    await cache.addTranscript('BV1:7', [{ id: 'x', start: 0, end: 1, zh: '甲' }], [0, 1])
+    await cache.addTranscript('BV2:7', [{ id: 'x', start: 0, end: 1, zh: '甲' }], [0, 1])
+    await h.translate({ key: 'BV1:7', cues: [{ id: 'x', zh: '甲' }], context: [] }, () => {}, new AbortController().signal)
+    expect(bodies[0].messages[0].content).toContain('Văn phong: Trẻ trung')
+    expect(bodies[0].messages[0].content).toContain('UP主 = UP chủ')
+    expect((await h.loadCache('BV1:7')).cues[0].vi).toBe('A')
+    await h.translate({ key: 'BV2:7', cues: [{ id: 'x', zh: '甲' }], context: [] }, () => {}, new AbortController().signal)
+    expect(bodies[1].messages[0].content).toContain('Văn phong: mặc định')
+  })
+})
+
 describe('settings and style test', () => {
   it('never exposes the api key', async () => {
     const { h } = await setup(() => sttOk())

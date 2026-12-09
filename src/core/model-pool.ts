@@ -58,6 +58,7 @@ export async function withModelPool<T>(
     } catch (e) {
       if (!(e instanceof HttpError) || e.status !== 429) throw e
       const action = pool.report429(model, e.retryAfterSec ?? 5)
+      console.warn('[BLT] 429', model, `retry-after=${e.retryAfterSec ?? '?'}s`, action)
       if (action === 'retry') await sleep((e.retryAfterSec ?? 5) * 1000)
       else if (action === 'exhausted') throw new QuotaError(pool.earliestRetry())
     }

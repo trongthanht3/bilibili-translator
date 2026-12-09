@@ -2,12 +2,14 @@ import { HttpError, ModelPool, QuotaError, withModelPool } from '../core/model-p
 import { segmentsToCues } from '../core/segments'
 import { NumberedLineParser, buildTranslateBody } from '../core/translate'
 import type { CacheResult, SttResult, TranslateMsg, TranslateReq } from '../shared/messages'
-import { HALLUCINATION_PATTERNS, promptHash } from '../shared/settings'
+import { HALLUCINATION_PATTERNS, promptHash, withVideoStyle, type StyleInput } from '../shared/settings'
 import type { ChunkPlan, PublicSettings, Settings } from '../shared/types'
 import type { VideoCache } from './cache'
 import { streamChat, transcribe } from './groq'
 
 export const STYLE_SAMPLE = '兄弟们，今天我们来测评一下这款新出的游戏，真的太离谱了！'
+
+const bvidOf = (key: string) => key.split(':')[0]
 
 export interface HandlerDeps {
   fetchImpl: typeof fetch
@@ -39,7 +41,7 @@ export function createHandlers(deps: HandlerDeps) {
   const trPool = poolCache(now)
 
   async function translateLines(
-    s: Settings,
+    s: Settings & StyleInput,
     zh: string[],
     context: { zh: string; vi: string }[],
     onLine: (n: number, text: string) => void,
@@ -67,7 +69,7 @@ export function createHandlers(deps: HandlerDeps) {
     },
 
     async loadCache(key: string): Promise<CacheResult> {
-      const s = await deps.getSettings()
+      const s = withVideoStyle(await deps.getSettings(), bvidOf(key))
       return deps.cache.load(key, promptHash(s))
     },
 
@@ -100,7 +102,7 @@ export function createHandlers(deps: HandlerDeps) {
     },
 
     async translate(req: TranslateReq, emit: (m: TranslateMsg) => void, signal: AbortSignal): Promise<void> {
-      const s = await deps.getSettings()
+      const s = withVideoStyle(await deps.getSettings(), bvidOf(req.key))
       const map: Record<string, string> = {}
       try {
         await translateLines(

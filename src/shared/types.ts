@@ -54,10 +54,19 @@ export interface Settings {
   languageMode: 'zh' | 'auto'
   displayMode: DisplayMode
   fontSize: number
-  stylePreset: string
-  styleText: string
-  glossary: string
+  /** Profile văn phong (tên, hướng dẫn văn phong, bảng thuật ngữ). */
+  profiles: StyleProfile[]
+  defaultProfileId: string
+  /** Profile riêng theo bvid (chọn trong popup). Không có thì dùng profile mặc định. */
+  videoProfiles: Record<string, string>
   disabledVideos: string[]
+}
+
+export interface StyleProfile {
+  id: string
+  name: string
+  text: string
+  glossary: string
 }
 
 export type PublicSettings = Omit<Settings, 'apiKey'>

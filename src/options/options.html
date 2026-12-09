@@ -20,6 +20,8 @@
       .inline { display: flex; gap: 8px; }
       .inline input { flex: 1; }
       button { padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: transparent; font: inherit; cursor: pointer; }
+      button { white-space: nowrap; }
+      button:disabled { opacity: .5; cursor: default; }
       button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
       #saved { position: fixed; right: 20px; bottom: 20px; background: #222; color: #fff; padding: 6px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; }
       #saved.show { opacity: .9; }
@@ -68,15 +70,24 @@
       </section>
 
       <section>
-        <h2>Văn phong</h2>
-        <label for="stylePreset">Mẫu</label>
-        <select id="stylePreset"></select>
-        <label for="styleText">Hướng dẫn văn phong</label>
-        <textarea id="styleText"></textarea>
-        <label for="glossary">Bảng thuật ngữ</label>
-        <textarea id="glossary" placeholder="UP主 = UP chủ"></textarea>
+        <h2>Profile văn phong</h2>
+        <div class="inline">
+          <select id="profileSelect"></select>
+          <button id="addProfile">+ Thêm</button>
+          <button id="deleteProfile">Xóa</button>
+        </div>
+        <div class="hint">Mỗi video dùng profile mặc định, hoặc profile bạn chọn riêng trong popup (bấm icon extension).</div>
+        <label for="profileName">Tên profile</label>
+        <input type="text" id="profileName" />
+        <label for="profileText">Hướng dẫn văn phong</label>
+        <textarea id="profileText"></textarea>
+        <label for="profileGlossary">Bảng thuật ngữ</label>
+        <textarea id="profileGlossary" placeholder="UP主 = UP chủ"></textarea>
         <div class="hint">Mỗi dòng một cặp <code>gốc = dịch</code>.</div>
-        <p><button class="primary" id="testStyle">Thử văn phong</button></p>
+        <p class="inline">
+          <button id="makeDefault">Đặt làm mặc định</button>
+          <button class="primary" id="testStyle">Thử văn phong</button>
+        </p>
         <div id="testOut"></div>
       </section>
     </main>

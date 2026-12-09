@@ -1,9 +1,8 @@
 import type { TestStyleResult } from '../shared/messages'
-import { STYLE_PRESETS, loadSettings, saveSettings, type StylePresetId } from '../shared/settings'
-import type { Settings } from '../shared/types'
+import { loadSettings, newProfileId, saveSettings } from '../shared/settings'
+import type { Settings, StyleProfile } from '../shared/types'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-const CUSTOM = 'custom'
 
 let savedTimer: ReturnType<typeof setTimeout> | undefined
 function flashSaved() {
@@ -40,7 +39,6 @@ async function main() {
   bindText('languageMode', (x) => x.languageMode, (v) => ({ languageMode: v as Settings['languageMode'] }), s)
   bindText('displayMode', (x) => x.displayMode, (v) => ({ displayMode: v as Settings['displayMode'] }), s)
   bindText('fontSize', (x) => String(x.fontSize), (v) => ({ fontSize: Math.min(40, Math.max(14, Number(v) || 22)) }), s)
-  bindText('glossary', (x) => x.glossary, (v) => ({ glossary: v }), s)
 
   const toggle = $<HTMLButtonElement>('toggleKey')
   toggle.addEventListener('click', () => {
@@ -49,20 +47,82 @@ async function main() {
     toggle.textContent = k.type === 'password' ? 'Hiện' : 'Ẩn'
   })
 
-  // Văn phong
-  const preset = $<HTMLSelectElement>('stylePreset')
-  const styleText = $<HTMLTextAreaElement>('styleText')
-  for (const [id, p] of Object.entries(STYLE_PRESETS)) preset.add(new Option(p.label, id))
-  preset.add(new Option('Tùy chỉnh', CUSTOM))
-  preset.value = s.stylePreset in STYLE_PRESETS ? s.stylePreset : CUSTOM
-  styleText.value = s.styleText
-  preset.addEventListener('change', () => {
-    if (preset.value === CUSTOM) return save({ stylePreset: CUSTOM })
-    styleText.value = STYLE_PRESETS[preset.value as StylePresetId].text
-    void save({ stylePreset: preset.value, styleText: styleText.value })
+  setupProfiles(s)
+}
+
+function setupProfiles(initial: Settings) {
+  let profiles: StyleProfile[] = initial.profiles.map((p) => ({ ...p }))
+  let defaultId = initial.defaultProfileId
+  let videoProfiles = { ...initial.videoProfiles }
+  let currentId = defaultId
+
+  const select = $<HTMLSelectElement>('profileSelect')
+  const name = $<HTMLInputElement>('profileName')
+  const text = $<HTMLTextAreaElement>('profileText')
+  const glossary = $<HTMLTextAreaElement>('profileGlossary')
+  const makeDefault = $<HTMLButtonElement>('makeDefault')
+  const del = $<HTMLButtonElement>('deleteProfile')
+
+  const current = () => profiles.find((p) => p.id === currentId) ?? profiles[0]
+
+  function render() {
+    select.innerHTML = ''
+    for (const p of profiles) select.add(new Option(`${p.id === defaultId ? '★ ' : ''}${p.name}`, p.id))
+    const p = current()
+    currentId = p.id
+    select.value = p.id
+    name.value = p.name
+    text.value = p.text
+    glossary.value = p.glossary
+    const isDefault = p.id === defaultId
+    makeDefault.disabled = isDefault
+    makeDefault.textContent = isDefault ? '★ Đang là mặc định' : 'Đặt làm mặc định'
+    del.disabled = profiles.length <= 1
+  }
+
+  const persist = () => save({ profiles, defaultProfileId: defaultId, videoProfiles })
+  const updateCurrent = (patch: Partial<StyleProfile>) => {
+    profiles = profiles.map((p) => (p.id === currentId ? { ...p, ...patch } : p))
+    void persist()
+  }
+
+  select.addEventListener('change', () => {
+    currentId = select.value
+    render()
   })
-  styleText.addEventListener('input', () => (preset.value = CUSTOM))
-  styleText.addEventListener('change', () => save({ stylePreset: CUSTOM, styleText: styleText.value.trim() }))
+  name.addEventListener('change', () => {
+    updateCurrent({ name: name.value.trim() || 'Không tên' })
+    render()
+  })
+  text.addEventListener('change', () => updateCurrent({ text: text.value.trim() }))
+  glossary.addEventListener('change', () => updateCurrent({ glossary: glossary.value.trim() }))
+
+  $('addProfile').addEventListener('click', () => {
+    const p: StyleProfile = { id: newProfileId(), name: `Profile ${profiles.length + 1}`, text: current().text, glossary: current().glossary }
+    profiles = [...profiles, p]
+    currentId = p.id
+    void persist()
+    render()
+    name.focus()
+    name.select()
+  })
+
+  del.addEventListener('click', () => {
+    if (profiles.length <= 1) return
+    const gone = currentId
+    profiles = profiles.filter((p) => p.id !== gone)
+    if (defaultId === gone) defaultId = profiles[0].id
+    videoProfiles = Object.fromEntries(Object.entries(videoProfiles).filter(([, id]) => id !== gone))
+    currentId = defaultId
+    void persist()
+    render()
+  })
+
+  makeDefault.addEventListener('click', () => {
+    defaultId = currentId
+    void persist()
+    render()
+  })
 
   const out = $('testOut')
   $<HTMLButtonElement>('testStyle').addEventListener('click', async () => {
@@ -71,8 +131,8 @@ async function main() {
     const t0 = performance.now()
     const r = (await chrome.runtime.sendMessage({
       type: 'testStyle',
-      styleText: styleText.value.trim(),
-      glossary: $<HTMLTextAreaElement>('glossary').value.trim(),
+      styleText: text.value.trim(),
+      glossary: glossary.value.trim(),
     })) as TestStyleResult
     if ('vi' in r) out.textContent = `${r.vi}\n\n(${Math.round(performance.now() - t0)} ms)`
     else {
@@ -80,6 +140,8 @@ async function main() {
       out.textContent = `Lỗi: ${r.error}`
     }
   })
+
+  render()
 }
 
 void main()

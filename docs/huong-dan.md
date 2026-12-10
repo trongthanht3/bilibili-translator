@@ -1,0 +1,222 @@
+# Hướng dẫn sử dụng Bilibili Dịch Phụ Đề
+
+Extension cho Chrome/Edge, hiện phụ đề tiếng Việt ngay trên video bilibili.com, kể cả video không có phụ đề.
+
+- Video có phụ đề của Bilibili (CC hoặc AI): extension dịch luôn phụ đề đó.
+- Video không có phụ đề: extension tải trước phần âm thanh, nhận dạng giọng nói (speech-to-text, gọi tắt là "nghe") rồi dịch bằng LLM. Nó luôn chạy trước chỗ bạn đang xem khoảng 90 giây.
+
+Mục lục:
+
+1. [Cài đặt](#1-cài-đặt)
+2. [Lấy API key](#2-lấy-api-key)
+3. [Chọn cấu hình](#3-chọn-cấu-hình)
+4. [Xem video](#4-xem-video)
+5. [Văn phong và thuật ngữ](#5-văn-phong-và-thuật-ngữ)
+6. [Dịch lại một video](#6-dịch-lại-một-video)
+7. [Xử lý sự cố](#7-xử-lý-sự-cố)
+8. [Chi phí](#8-chi-phí)
+9. [Quyền riêng tư](#9-quyền-riêng-tư)
+
+## 1. Cài đặt
+
+Extension chưa có trên Chrome Web Store, nên cần tự build một lần. Máy cần có [Node.js](https://nodejs.org) 20 trở lên.
+
+```bash
+git clone https://github.com/trongthanht3/bilibili-translator.git
+cd bilibili-translator
+npm install
+npm run build
+```
+
+Sau đó nạp vào trình duyệt:
+
+1. Mở `chrome://extensions` (Edge: `edge://extensions`).
+2. Bật **Developer mode** (Chế độ dành cho nhà phát triển) ở góc trên.
+3. Bấm **Load unpacked** (Tải tiện ích đã giải nén) và chọn thư mục `dist/` vừa build.
+4. Trang **Cài đặt** của extension tự mở. Làm tiếp bước 2.
+
+Nên ghim icon extension lên thanh công cụ (biểu tượng mảnh ghép → ghim) để mở popup nhanh.
+
+**Cập nhật bản mới:** chạy `git pull`, `npm install`, `npm run build`, rồi bấm nút ↻ (Reload) của extension trong trang `chrome://extensions`.
+
+## 2. Lấy API key
+
+Extension không có máy chủ riêng. Nó gọi thẳng tới nhà cung cấp AI bằng key của bạn. Key chỉ lưu trong máy, trang web Bilibili không đọc được.
+
+**Groq (miễn phí, khuyên dùng cho phần nghe):**
+
+1. Vào [console.groq.com/keys](https://console.groq.com/keys) và đăng nhập bằng Google hoặc GitHub. Không cần thẻ.
+2. Bấm **Create API Key**, đặt tên tùy ý rồi copy key (dạng `gsk_...`).
+3. Dán vào ô **API key** trong mục **Kết nối** ở trang Cài đặt.
+
+**OpenRouter (tùy chọn, nhiều model dịch tốt, có model miễn phí):**
+
+1. Vào [openrouter.ai/keys](https://openrouter.ai/keys), đăng nhập và tạo key (dạng `sk-or-v1-...`).
+2. Model có đuôi `:free` thì không mất tiền. Muốn dùng model trả phí thì nạp vài USD vào tài khoản. Với extension này, vài USD dùng được rất lâu (xem [Chi phí](#8-chi-phí)).
+
+## 3. Chọn cấu hình
+
+Mọi cài đặt đều tự lưu. Trong **Cài đặt**, mục **Kết nối** là kết nối chung. Phần thu gọn **Kết nối riêng cho dịch / nghe (tùy chọn)** cho phép dùng nhà cung cấp khác cho từng việc. Các ô model gợi ý danh sách model lấy từ nhà cung cấp, và bạn vẫn gõ tên bất kỳ được.
+
+### Cách A: chỉ dùng Groq (miễn phí hoàn toàn)
+
+Đây là cấu hình mặc định. Bạn chỉ cần dán key Groq.
+
+| Ô | Giá trị |
+|---|---|
+| Base URL | `https://api.groq.com/openai/v1` |
+| API key | key Groq |
+| Dịch: chính / dự phòng | `qwen/qwen3.8-27b` / `openai/gpt-oss-20b` |
+| Nghe: chính / dự phòng | `whisper-large-v3` / `whisper-large-v3-turbo` |
+
+Free tier của Groq nghe được khoảng 6 giờ video mỗi ngày. Model dịch của Groq có giới hạn token theo ngày, nên xem nhiều có thể gặp "Hết quota dịch".
+
+### Cách B: Groq để nghe, OpenRouter để dịch (khuyên dùng)
+
+Phần nghe vẫn miễn phí trên Groq. Phần dịch dùng model mới, văn phong tốt hơn trên OpenRouter.
+
+1. Mục **Kết nối**: Base URL `https://api.groq.com/openai/v1` và key Groq.
+2. Mở **Kết nối riêng cho dịch / nghe**, điền:
+   - **Dịch: Base URL**: `https://openrouter.ai/api/v1`
+   - **Dịch: API key**: key OpenRouter
+3. Mục **Model**, phần dịch, chọn một trong các model sau:
+   - `meta/muse-ember-1.1:free`: miễn phí, nhanh, đủ tốt.
+   - `google/gemini-3.1-flash-lite`: rất nhanh, khoảng 0,01–0,05 USD mỗi giờ video.
+   - `qwen/qwen3.8-flash`: rẻ, hiểu tiếng Trung tốt.
+   - Dự phòng: `openai/gpt-oss-20b`. Model này rẻ nhưng hay dịch tên riêng sang tiếng Anh.
+
+Key Groq không bao giờ bị gửi sang OpenRouter và ngược lại.
+
+### Cách C: chỉ dùng OpenRouter
+
+| Ô | Giá trị |
+|---|---|
+| Base URL | `https://openrouter.ai/api/v1` |
+| API key | key OpenRouter |
+| Nghe: chính | `openai/whisper-large-v3-turbo` (rẻ hơn khoảng 3 lần so với `openai/whisper-large-v3`, chất lượng tương đương) |
+| Dịch | như Cách B |
+
+Cách này tốn khoảng 0,02–0,05 USD tiền nghe cho mỗi giờ video.
+
+### Các ô khác
+
+- **Ngôn ngữ nói**: để "Tiếng Phổ thông". Chỉ chọn "Tự nhận diện" khi video nói tiếng Quảng, tiếng Nhật…
+- **Kiểu phụ đề**: song ngữ (tiếng Việt kèm câu gốc) hoặc chỉ tiếng Việt.
+- **Cỡ chữ**: tính bằng px.
+
+Extension luôn tắt hoặc giảm reasoning của model xuống mức thấp nhất mà model cho phép, để phụ đề ra nhanh. Bạn không cần chỉnh gì.
+
+## 4. Xem video
+
+Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/vi/video/` hay `/en/video/` cũng chạy được. Sau khoảng 2 giây phát, phụ đề tiếng Việt hiện ở cuối khung video.
+
+- Lúc mới mở, phụ đề cần vài giây mới có. Khi tua tới đoạn chưa xử lý, phụ đề cần 1–5 giây.
+- Câu chưa dịch kịp thì tạm hiện câu gốc tiếng Trung, dịch xong sẽ tự thay.
+- Extension không bao giờ tự dừng video. Nó chỉ bắt đầu xử lý khi tab đang hiện và video đã thực sự phát khoảng 2 giây, nên mở tab nền không tốn quota.
+
+**Dòng trạng thái** nhỏ ở góc trên bên phải của player:
+
+| Trạng thái | Ý nghĩa |
+|---|---|
+| `Đang chuẩn bị…` | Đang lấy thông tin video và phụ đề có sẵn |
+| `Đang nghe…` | Đang gửi âm thanh đi nhận dạng giọng nói |
+| `Đang dịch…` | Đang dịch |
+| `Trước 45s` | Đã có phụ đề trước chỗ đang xem 45 giây, mọi thứ ổn |
+| `Hết quota nghe hôm nay` | Hết hạn mức nghe của nhà cung cấp (xem [Xử lý sự cố](#7-xử-lý-sự-cố)) |
+| `Hết quota dịch, thử lại sau` | Model dịch đang bị giới hạn; extension tự thử lại sau 1 phút |
+| `Lỗi: Kiểm tra API key hoặc model (HTTP …)` | Key sai, hết hạn, hoặc tên model không tồn tại |
+
+**Popup** (bấm icon extension):
+
+- **Bật dịch**: bật/tắt toàn bộ extension.
+- **Tắt cho video này**: chỉ tắt ở video đang xem.
+- **Văn phong cho video này**: chọn profile văn phong riêng cho video. Để "Theo mặc định" thì dùng profile mặc định. Ở trang khác, ô này chọn profile mặc định.
+- Ô chữ bên dưới là hướng dẫn văn phong của profile đang chọn, sửa được ngay tại đây:
+  - **Lưu**: ghi đè profile đang chọn.
+  - **Lưu thành profile mới**: tạo profile mới từ nội dung bạn gõ và dùng nó cho video này.
+- **Cài đặt và quản lý profile**: mở trang Cài đặt.
+
+## 5. Văn phong và thuật ngữ
+
+Mỗi **profile văn phong** gồm tên, hướng dẫn văn phong và bảng thuật ngữ. Có sẵn bốn profile: Tự nhiên, Trẻ trung, Trang trọng, Game. Thêm hoặc sửa profile ở mục **Profile văn phong** trong Cài đặt, và bấm **Đặt làm mặc định** để chọn profile dùng cho mọi video.
+
+**Hướng dẫn văn phong** là vài câu mô tả cách dịch, viết như dặn một người dịch. Ví dụ:
+
+> Dịch kiểu streamer game Việt, xưng tao/mày giữa đồng đội, giữ nguyên tên súng, tên map và thuật ngữ game (loot, rush, camp).
+
+**Bảng thuật ngữ** viết mỗi dòng một cặp `gốc = dịch`. Bảng này dùng để giữ tên riêng nhất quán và sửa lỗi nghe sai đồng âm:
+
+```
+UP主 = UP chủ
+三角洲行动 = Delta Force
+威龙 = Uy Long
+红狼 = Hồng Lang
+```
+
+Nút **Thử văn phong** dịch thử một câu mẫu để xem kết quả ngay.
+
+Extension dịch theo lô khoảng 40 câu. Mỗi lô gửi kèm tiêu đề video, 10 câu đã dịch ngay trước và 6 câu gốc ngay sau, để giữ xưng hô và ý câu liền mạch.
+
+## 6. Dịch lại một video
+
+Phụ đề của video đã xem được lưu trong máy, nên mở lại không tốn quota.
+
+- **Đổi văn phong**: video tự dịch lại theo văn phong mới mà không phải nghe lại. Đổi về văn phong cũ thì dùng lại bản dịch cũ.
+- **Đổi model**: bản dịch cũ vẫn được giữ. Muốn làm lại thì bấm nút **↻ Dịch lại** ở góc trên bên phải của player. Nút này xóa phụ đề đã lưu của video đó rồi nghe và dịch lại bằng model và văn phong hiện tại.
+
+Mỗi lần bấm ↻ sẽ tốn lại quota nghe của video đó.
+
+## 7. Xử lý sự cố
+
+**Thấy phụ đề tiếng Anh hoặc tiếng Trung hiện trước.**
+Đó là phụ đề CC/AI của chính trình phát Bilibili, không phải của extension. Bấm nút phụ đề (CC) trên thanh điều khiển của Bilibili và chọn tắt.
+
+**Không thấy phụ đề nào.**
+Kiểm tra lần lượt:
+
+- Popup đang bật dịch, và video này không bị tắt riêng.
+- Đã có API key: popup sẽ báo "Chưa có API key" nếu thiếu.
+- Video thực sự đang phát và tab đang hiện.
+- Đây là trang `/video/`. Bangumi (phim bộ) và livestream chưa được hỗ trợ.
+
+Nếu vẫn không được, tải lại trang.
+
+**Phụ đề lệch thời gian, hiện sớm hoặc muộn.**
+Mốc thời gian do model nghe trả về. Với video ồn (game, nhạc nền to), lệch 1–2 giây là bình thường. Extension đã tách các đoạn dài thành từng câu ngắn. Nếu video được xử lý bằng bản extension cũ, bấm **↻ Dịch lại** để làm lại theo cách tách mới.
+
+**`Hết quota nghe hôm nay`.**
+Free tier của Groq có giới hạn khoảng 8 giờ âm thanh mỗi ngày. Bạn có thể đợi sang ngày, hoặc chuyển phần nghe sang OpenRouter với `openai/whisper-large-v3-turbo` (xem [Cách C](#cách-c-chỉ-dùng-openrouter)).
+
+**`Hết quota dịch, thử lại sau`.**
+Model dịch bị giới hạn tốc độ. Extension tự đổi sang model dự phòng và thử lại. Nếu gặp thường xuyên, chuyển phần dịch sang OpenRouter (xem [Cách B](#cách-b-groq-để-nghe-openrouter-để-dịch-khuyên-dùng)). Model `:free` của OpenRouter cũng có lúc quá tải; khi đó đặt một model trả phí rẻ làm dự phòng.
+
+**`Lỗi: Kiểm tra API key hoặc model (HTTP 401/403/404)`.**
+Key sai, key đã bị thu hồi, hoặc tên model không tồn tại trên nhà cung cấp đó. Mở Cài đặt và chọn model từ danh sách gợi ý.
+
+**Video có phụ đề AI nhưng extension vẫn phải nghe.**
+Phụ đề AI của Bilibili chỉ hiện khi bạn đã đăng nhập bilibili.com. Đăng nhập rồi tải lại trang.
+
+**Tên nhân vật bị dịch lung tung hoặc mỗi chỗ một kiểu.**
+Thêm các tên đó vào **Bảng thuật ngữ** của profile đang dùng, rồi bấm **↻ Dịch lại**.
+
+## 8. Chi phí
+
+Số liệu đo thực tế vào tháng 12/2026. Giá của nhà cung cấp có thể thay đổi.
+
+| Phần | Lựa chọn | Mỗi giờ video |
+|---|---|---|
+| Nghe | Groq free tier | 0 USD (khoảng 6 giờ video mỗi ngày) |
+| Nghe | OpenRouter `openai/whisper-large-v3-turbo` | khoảng 0,02 USD |
+| Nghe | OpenRouter `openai/whisper-large-v3` | khoảng 0,05 USD |
+| Dịch | OpenRouter `meta/muse-ember-1.1:free` | 0 USD |
+| Dịch | OpenRouter `openai/gpt-oss-20b` | dưới 0,005 USD |
+| Dịch | OpenRouter `qwen/qwen3.8-flash` | 0,005–0,016 USD |
+| Dịch | OpenRouter `google/gemini-3.1-flash-lite` | 0,014–0,046 USD |
+
+Video có sẵn phụ đề Bilibili thì không tốn tiền nghe.
+
+## 9. Quyền riêng tư
+
+- Extension chỉ chạy trên trang video Bilibili, và chỉ gửi dữ liệu tới Bilibili cùng các nhà cung cấp AI bạn đã cấu hình.
+- Đoạn âm thanh và chữ phụ đề được gửi tới nhà cung cấp đó để nghe và dịch. Ngoài ra không thu thập gì, không có analytics.
+- API key và phụ đề đã dịch chỉ lưu trong trình duyệt của bạn. Các video cũ nhất tự bị xóa khỏi bộ nhớ đệm.

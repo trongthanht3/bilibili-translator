@@ -6,6 +6,7 @@ export type SwRequest =
   | { type: 'loadCache'; key: string }
   | { type: 'stt'; key: string; plan: ChunkPlan; offset: number; audioB64: string }
   | { type: 'testStyle'; styleText: string; glossary: string }
+  | { type: 'clearVideo'; key: string }
 
 export type SttResult = { cues: Cue[] } | { error: 'quota'; retryAt: number } | { error: 'http'; status: number; message: string }
 
@@ -23,7 +24,12 @@ export const TRANSLATE_PORT = 'translate'
 export interface TranslateReq {
   key: string
   cues: { id: string; zh: string }[]
+  /** Câu đã dịch ngay trước lô (ngữ cảnh, không dịch lại). */
   context: { zh: string; vi: string }[]
+  /** Câu gốc ngay sau lô, chỉ để model hiểu câu cuối lô đang nói gì. */
+  after?: string[]
+  /** Tiêu đề video: cho model biết chủ đề, nhất là ở lô đầu khi chưa có ngữ cảnh. */
+  title?: string
 }
 export type TranslateMsg = { id: string; vi: string } | { done: true } | { error: string }
 

@@ -44,6 +44,18 @@ describe('Overlay', () => {
     expect(text(host, '.status').style.display).toBe('none')
   })
 
+  it('has a retranslate button that does not click through to the player', () => {
+    document.body.innerHTML = '<div class="bpx-player-container"><video></video></div>'
+    const host = findPlayerHost(document)!
+    let redo = 0
+    let playerClicks = 0
+    host.addEventListener('click', () => playerClicks++)
+    new Overlay(host, () => redo++)
+    text(host, '.redo').click()
+    expect(redo).toBe(1)
+    expect(playerClicks).toBe(0)
+  })
+
   it('removes itself on destroy', () => {
     const { host, ov } = setup()
     ov.destroy()

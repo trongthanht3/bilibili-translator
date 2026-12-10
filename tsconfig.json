@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "tests", "manifest.config.ts", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "tests", "lab", "manifest.config.ts", "vite.config.ts", "vitest.config.ts"]
 }

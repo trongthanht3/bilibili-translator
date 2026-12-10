@@ -17,8 +17,11 @@ const CSS = `
   text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px rgba(0,0,0,.8); }
 .vi { font-weight: 600; }
 .zh { opacity: .9; margin-top: 2px; }
-.status { position: absolute; top: 8px; right: 10px; font: 12px system-ui, sans-serif; color: #fff;
-  background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 10px; pointer-events: none; z-index: 31; }
+.bar { position: absolute; top: 8px; right: 10px; display: flex; gap: 6px; align-items: center; z-index: 31; }
+.status, .redo { font: 12px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 10px; }
+.status { pointer-events: none; }
+.redo { pointer-events: auto; border: 0; cursor: pointer; opacity: .45; transition: opacity .15s; }
+.redo:hover, .redo:focus-visible { opacity: 1; }
 `
 
 export class Overlay {
@@ -28,7 +31,11 @@ export class Overlay {
   private status: HTMLDivElement
   private last = ''
 
-  constructor(private host: HTMLElement) {
+  /** onRetranslate: bấm nút "Dịch lại" trên player. */
+  constructor(
+    private host: HTMLElement,
+    onRetranslate?: () => void,
+  ) {
     this.root = document.createElement('div')
     this.root.className = 'blt-root'
     Object.assign(this.root.style, { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: '30' })
@@ -46,7 +53,20 @@ export class Overlay {
     this.status = document.createElement('div')
     this.status.className = 'status'
     this.status.style.display = 'none'
-    shadow.append(style, wrap, this.status)
+    const bar = document.createElement('div')
+    bar.className = 'bar'
+    bar.append(this.status)
+    if (onRetranslate) {
+      const redo = document.createElement('button')
+      redo.className = 'redo'
+      redo.textContent = '↻ Dịch lại'
+      redo.title = 'Bỏ phụ đề đã lưu của video này, nghe và dịch lại bằng model, văn phong hiện tại'
+      // Không để click lọt xuống player (Bilibili bấm vào player là dừng/phát).
+      for (const ev of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick']) redo.addEventListener(ev, (e) => e.stopPropagation())
+      redo.addEventListener('click', () => onRetranslate())
+      bar.append(redo)
+    }
+    shadow.append(style, wrap, bar)
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
     host.appendChild(this.root)
   }

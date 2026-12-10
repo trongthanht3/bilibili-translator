@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Thử văn phong · Bilibili Dịch Phụ Đề</title>
+    <style>
+      :root { color-scheme: light dark; --accent: #fb7299; --line: rgba(127,127,127,.22); --muted: #888; }
+      body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { max-width: 1400px; margin: 0 auto; padding: 20px; }
+      h1 { font-size: 18px; margin: 0 0 14px; }
+      section { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+      h2 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; }
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      label { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; }
+      input, select, textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: transparent; }
+      textarea { min-height: 64px; resize: vertical; }
+      .row { display: flex; gap: 8px; align-items: end; }
+      .row > * { flex: 1; }
+      .row > .fit { flex: 0 0 auto; }
+      button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: transparent; font: inherit; cursor: pointer; white-space: nowrap; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      button:disabled { opacity: .5; cursor: default; }
+      .status { color: var(--muted); margin-top: 8px; min-height: 1.4em; white-space: pre-wrap; }
+      .status.err { color: #e5484d; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+      th { position: sticky; top: 0; background: Canvas; font-weight: 600; font-size: 13px; }
+      th .meta { font-weight: 400; color: var(--muted); font-size: 12px; }
+      th .acts { margin-top: 4px; display: flex; gap: 4px; }
+      th .acts button { padding: 1px 8px; font-size: 12px; }
+      td.t { color: var(--muted); font-variant-numeric: tabular-nums; width: 3.5em; }
+      td.zh { width: 26%; }
+      td.miss { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Thử văn phong dịch</h1>
+
+      <section>
+        <h2>Kết nối (chỉ lưu trong localStorage của trang này)</h2>
+        <div class="grid">
+          <div><label for="trBase">Dịch: Base URL</label><input id="trBase" spellcheck="false" /></div>
+          <div><label for="trKey">Dịch: API key</label><input id="trKey" type="password" autocomplete="off" spellcheck="false" /></div>
+          <div><label for="trModel">Dịch: model</label><input id="trModel" list="trList" spellcheck="false" /></div>
+          <div><label for="sttBase">Nghe: Base URL (trống = như trên)</label><input id="sttBase" spellcheck="false" /></div>
+          <div><label for="sttKey">Nghe: API key</label><input id="sttKey" type="password" autocomplete="off" spellcheck="false" /></div>
+          <div><label for="sttModel">Nghe: model</label><input id="sttModel" list="sttList" spellcheck="false" /></div>
+          <div><label for="targetLang">Dịch sang</label><input id="targetLang" list="langList" spellcheck="false" /></div>
+        </div>
+        <datalist id="trList"></datalist>
+        <datalist id="langList"></datalist>
+        <datalist id="sttList"></datalist>
+      </section>
+
+      <div class="two">
+        <section>
+          <h2>Video</h2>
+          <div class="row">
+            <div><label for="url">Link video Bilibili</label><input id="url" spellcheck="false" placeholder="https://www.bilibili.com/video/BV…" /></div>
+            <div class="fit"><label for="minutes">Phút đầu</label><input id="minutes" type="number" min="1" max="60" style="width: 5em" /></div>
+            <button class="fit" id="load">Lấy câu gốc</button>
+          </div>
+          <label for="sessdata">SESSDATA (tùy chọn, để lấy sub AI của Bilibili; không có thì nghe bằng Whisper)</label>
+          <input id="sessdata" type="password" autocomplete="off" spellcheck="false" />
+          <div class="status" id="srcStatus"></div>
+        </section>
+
+        <section>
+          <h2>Văn phong</h2>
+          <div class="row">
+            <div><label for="preset">Mẫu</label><select id="preset"></select></div>
+            <button class="fit primary" id="run" disabled>Dịch</button>
+          </div>
+          <label for="style">Hướng dẫn văn phong</label>
+          <textarea id="style"></textarea>
+          <label for="glossary">Bảng thuật ngữ (mỗi dòng <code>gốc = dịch</code>)</label>
+          <textarea id="glossary" style="min-height: 40px"></textarea>
+          <div class="status" id="runStatus"></div>
+        </section>
+      </div>
+
+      <table id="table"></table>
+    </main>
+    <script type="module" src="./lab.ts"></script>
+  </body>
+</html>

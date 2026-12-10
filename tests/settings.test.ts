@@ -3,21 +3,31 @@ import {
   DEFAULT_SETTINGS,
   MAX_VIDEO_PROFILES,
   STYLE_PRESETS,
+  endpointFor,
   migrateSettings,
   needsRestart,
   profileFor,
   promptHash,
-  reasoningParams,
+  reasoningLadder,
   setVideoProfile,
   videoKey,
   withVideoStyle,
 } from '../src/shared/settings'
 
-describe('reasoningParams', () => {
-  it('disables reasoning for qwen and lowers it for gpt-oss', () => {
-    expect(reasoningParams('qwen/qwen3.8-27b')).toEqual({ reasoning_effort: 'none' })
-    expect(reasoningParams('openai/gpt-oss-20b')).toEqual({ reasoning_effort: 'low' })
-    expect(reasoningParams('llama-x')).toEqual({})
+describe('reasoningLadder', () => {
+  it('goes from no reasoning up to the provider default, in each API\'s own format', () => {
+    expect(reasoningLadder('https://api.groq.com/openai/v1')).toEqual([
+      { reasoning_effort: 'none' },
+      { reasoning_effort: 'minimal' },
+      { reasoning_effort: 'low' },
+      {},
+    ])
+    expect(reasoningLadder('https://openrouter.ai/api/v1')).toEqual([
+      { reasoning: { effort: 'none' } },
+      { reasoning: { effort: 'minimal' } },
+      { reasoning: { effort: 'low' } },
+      {},
+    ])
   })
 })
 
@@ -28,6 +38,10 @@ describe('promptHash', () => {
     expect(promptHash({ styleText: 'A', glossary: '', languageMode: 'zh' })).toBe(a)
     expect(promptHash({ styleText: 'B', glossary: '', languageMode: 'zh' })).not.toBe(a)
     expect(promptHash({ styleText: 'A', glossary: 'x = y', languageMode: 'zh' })).not.toBe(a)
+    // Ngôn ngữ mặc định giữ nguyên hash cũ (bản dịch đã lưu vẫn dùng được), ngôn ngữ khác thì đổi hash.
+    expect(promptHash({ styleText: 'A', glossary: '', languageMode: 'zh', targetLang: 'Tiếng Việt' })).toBe(a)
+    expect(promptHash({ styleText: 'A', glossary: '', languageMode: 'zh', targetLang: 'vi' })).toBe(a)
+    expect(promptHash({ styleText: 'A', glossary: '', languageMode: 'zh', targetLang: 'English' })).not.toBe(a)
   })
 })
 
@@ -46,6 +60,24 @@ describe('defaults', () => {
   })
 })
 
+describe('endpointFor', () => {
+  const base = { ...DEFAULT_SETTINGS, apiKey: 'groq-key' }
+  it('falls back to the shared connection when nothing is overridden', () => {
+    expect(endpointFor(base, 'translate')).toEqual({ baseUrl: base.baseUrl, apiKey: 'groq-key' })
+  })
+  it('uses an own key on the shared base URL', () => {
+    expect(endpointFor({ ...base, sttApiKey: 'k2' }, 'stt')).toEqual({ baseUrl: base.baseUrl, apiKey: 'k2' })
+    expect(endpointFor({ ...base, sttApiKey: 'k2' }, 'translate').apiKey).toBe('groq-key')
+  })
+  it('never sends the shared key to an overridden base URL', () => {
+    expect(endpointFor({ ...base, translateBaseUrl: 'https://other/v1' }, 'translate')).toEqual({ baseUrl: 'https://other/v1', apiKey: '' })
+    expect(endpointFor({ ...base, translateBaseUrl: 'https://other/v1', translateApiKey: 'o' }, 'translate')).toEqual({
+      baseUrl: 'https://other/v1',
+      apiKey: 'o',
+    })
+  })
+})
+
 describe('needsRestart (final review I3)', () => {
   const base = { ...DEFAULT_SETTINGS, apiKey: 'k' }
   it('ignores display-only changes', () => {
@@ -60,6 +92,8 @@ describe('needsRestart (final review I3)', () => {
     expect(needsRestart(base, { ...base, defaultProfileId: 'game' }, 'BV1')).toBe(true)
     expect(needsRestart(base, { ...base, translateModels: ['m'] }, 'BV1')).toBe(true)
     expect(needsRestart(base, { ...base, apiKey: 'k2' }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, translateBaseUrl: 'https://o/v1' }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, targetLang: 'English' }, 'BV1')).toBe(true)
     expect(needsRestart(undefined, base, 'BV1')).toBe(true)
   })
 })

@@ -6,14 +6,16 @@
 
 **English** · [Tiếng Việt](README.vi.md)
 
-A Chrome / Edge extension that shows **real-time Vietnamese subtitles** on [bilibili.com](https://www.bilibili.com) videos, even when the video has no subtitles at all.
+A Chrome / Edge extension that shows **real-time translated subtitles** on [bilibili.com](https://www.bilibili.com) videos, even when the video has no subtitles at all. It translates into Vietnamese by default, or into any language you choose.
 
 - **Video has Bilibili subtitles** (CC or AI-generated): the extension translates them directly.
 - **Video has no subtitles**: it prefetches the audio ahead of the playhead, transcribes it with Whisper, and translates it with a fast LLM. It works about 90 seconds ahead of where you are watching, so subtitles appear on time instead of lagging behind.
 
 It runs on the free tier of [Groq](https://console.groq.com) by default, and works with any OpenAI-compatible API.
 
-> The extension UI and the translation target are Vietnamese. Other target languages are not supported yet; see [Contributing](#contributing).
+**User guide:** [English](docs/guide.md) · [Tiếng Việt](docs/huong-dan.md). It covers installation, getting API keys, recommended setups, troubleshooting and costs.
+
+> The extension's own UI (popup, settings, status messages) is in Vietnamese. The [English user guide](docs/guide.md) glosses every label.
 
 ## Table of contents
 
@@ -34,10 +36,13 @@ It runs on the free tier of [Groq](https://console.groq.com) by default, and wor
 - **Works without subtitles.** Audio-based transcription for any video, with no need to log in.
 - **Uses Bilibili's own subtitles when available**, including AI subtitles (these require a logged-in account), so no audio quota is spent.
 - **Low latency.** The first line appears about 2–4 s after playback starts, and about 1–5 s after seeking.
-- **Low-TTFT models with reasoning disabled.** If the primary model hits a rate limit, the extension falls back to a backup model automatically.
+- **Low-TTFT models with reasoning as low as the model allows.** The extension asks for no reasoning first and steps up (`none` → `minimal` → `low` → provider default) only if the model rejects it, remembering the level per model. Works with OpenRouter's `reasoning.effort` and OpenAI-style `reasoning_effort`. If the primary model hits a rate limit, the extension falls back to a backup model automatically.
+- **Context-aware translation.** Each batch of about 40 lines is sent with the video title, the 10 previously translated lines and the next 6 source lines. The following lines are numbered after the batch and marked as context only, so a sentence cut at the end of a batch is still translated as a whole, and pronouns stay consistent across batches.
+- **Sentence-level timing.** Whisper often merges several sentences into one 10–30 s segment. The extension splits those into short lines of about 16 characters. It prefers punctuation, spaces and sentence-final particles (啊, 吧, 了…) as break points, uses `Intl.Segmenter` so it only cuts at word boundaries, and spreads timestamps across the lines by character count.
 - **Style profiles.** Each profile has a name, style instructions and a glossary. You can set a default profile and override it per video from the popup.
-- **Bilingual or Vietnamese-only display**, with an adjustable font size.
-- **Local cache (IndexedDB).** Reopening a video costs no quota. Changing the style re-translates the cached transcript without re-transcribing the audio.
+- **Any target language.** Pick Vietnamese, English, Indonesian, Thai, Japanese, Korean, Spanish, Portuguese, French, German or Russian, or type any language name. If Bilibili already has a human-made track in that language, it is shown directly.
+- **Bilingual or translation-only display**, with an adjustable font size.
+- **Local cache (IndexedDB).** Reopening a video costs no quota. Changing the style re-translates the cached transcript without re-transcribing the audio (switching back reuses the earlier translation). Changing the model keeps existing translations; press **↻ Dịch lại** at the top right of the player to re-transcribe and re-translate the current video with the current models and style.
 - **Status indicator** in the player corner: listening, translating, how far ahead it is, and quota or error messages (shown in Vietnamese).
 
 ## How it works
@@ -54,7 +59,7 @@ It runs on the free tier of [Groq](https://console.groq.com) by default, and wor
 
 1. A script in the page's main world reads `window.__playinfo__` (or calls the WBI-signed `playurl` API) to get the DASH audio track and its `sidx` index.
 2. A scheduler fetches about 30 s chunks of audio by byte range, about 90 s ahead of the playhead. The first chunk is kept very short so the first line appears fast. Chunks overlap by one fragment, so sentences at chunk boundaries are not cut.
-3. The service worker sends each chunk to Whisper (`verbose_json`), filters hallucinations and repeated lines, and streams the translation as numbered lines (`n|text`), so each line appears as soon as it is ready.
+3. The service worker sends each chunk to Whisper (`verbose_json`), filters hallucinations and repeated lines, and splits long segments into sentence-sized lines. A chunk keeps only the lines that start inside the range it owns, so nothing is lost or duplicated at chunk seams. The translation is streamed as numbered lines (`n|text`), so each line appears as soon as it is ready.
 4. An overlay in a Shadow DOM inside the player renders the current cue.
 
 The API key never leaves the extension's service worker. Page scripts cannot read it.
@@ -81,7 +86,7 @@ Then load it:
 
 ## Usage
 
-Open any video at `bilibili.com/video/…`; locale paths such as `/en/video/…` and `/vi/video/…` work too. After about 2 seconds of playback, Vietnamese subtitles appear.
+Open any video at `bilibili.com/video/…`; locale paths such as `/en/video/…` and `/vi/video/…` work too. After about 2 seconds of playback, translated subtitles appear.
 
 The extension never pauses the video. It starts processing only once the tab is visible and the video has actually played for about 2 seconds.
 
@@ -89,7 +94,8 @@ The extension never pauses the video. It starts processing only once the tab is 
 
 - Turn the extension on or off globally.
 - Turn it off for the current video only.
-- Pick a style profile for the current video, or leave it on **Default**.
+- Pick a style profile for the current video, or leave it on **Default** (on other pages: pick the default profile).
+- Edit the style instructions right there: **Save** updates the selected profile, **Save as new profile** turns your text into a new custom profile used for this video.
 
 ## Configuration
 
@@ -101,13 +107,27 @@ All settings are on the options page (**Settings** in the popup), saved automati
 | Base URL | `https://api.groq.com/openai/v1` | Any OpenAI-compatible endpoint. |
 | Translation models | `qwen/qwen3.8-27b` → `openai/gpt-oss-20b` | Primary → fallback on HTTP 429. |
 | Speech-to-text models | `whisper-large-v3` → `whisper-large-v3-turbo` | Primary → fallback on HTTP 429. |
+| Separate translation / speech-to-text connection | — | Optional Base URL and API key for each. Empty = use the main connection. A separate Base URL requires its own key; the main key is never sent to it. |
 | Spoken language | Mandarin | Or auto-detect. |
-| Display | Bilingual, 22 px | Or Vietnamese only. |
+| Translate to | Tiếng Việt | Pick from the list or type any language name. |
+| Display | Bilingual, 22 px | Or translation only. |
 | Style profiles | Natural, Young, Formal, Game | Name, instructions and glossary (`UP主 = UP chủ`); one is the default (★). Use **Try style** to preview. |
 
-**Switching providers.** Set *Base URL*, the model names and the API key to any OpenAI-compatible provider that offers chat completions. Audio-based subtitles also need `/audio/transcriptions`.
+**Switching providers.** Set *Base URL*, the model names and the API key to any OpenAI-compatible provider that offers chat completions. Audio-based subtitles also need `/audio/transcriptions`. To mix providers (e.g. Groq Whisper for speech, another LLM for translation), open *Separate connection for translation / speech* in the **Connection** section, fill in the translation Base URL and key, and keep the main one for speech. Model fields suggest the models listed by each connection's `GET /models`; you can still type any name.
 
-**Groq free tier (approximate, check your console's Limits page):** about 28,800 audio seconds per day for Whisper (≈ 8 hours of video), and per-model token limits per minute and per day for translation. Each request is billed at a minimum of 10 s of audio.
+**Recommended setup:** speech-to-text on Groq (free), translation on OpenRouter (e.g. `meta/muse-ember-1.1:free`, `qwen/qwen3.8-flash` or `google/gemini-3.1-flash-lite`). Step-by-step instructions are in the [user guide](docs/guide.md#3-choose-a-setup).
+
+**Costs (measured December 2026, per hour of video):**
+
+| Part | Option | Cost |
+|---|---|---|
+| Speech-to-text | Groq free tier | $0 (about 28,800 audio seconds per day ≈ 6 hours of video, as chunks overlap at seams) |
+| Speech-to-text | OpenRouter `openai/whisper-large-v3-turbo` | ≈ $0.02 (about 3× cheaper than `openai/whisper-large-v3`, similar quality) |
+| Translation | OpenRouter `meta/muse-ember-1.1:free` | $0 |
+| Translation | OpenRouter `openai/gpt-oss-20b` | < $0.005 |
+| Translation | OpenRouter `google/gemini-3.1-flash-lite` | $0.014–0.046 |
+
+Groq bills each request at a minimum of 10 s of audio. Check your provider's limits page for current numbers.
 
 ## Privacy
 
@@ -117,9 +137,10 @@ All settings are on the options page (**Settings** in the popup), saved automati
 
 ## Limitations
 
-- Translation target is Vietnamese only.
+- The extension UI is in Vietnamese only. The built-in style profiles are written for Vietnamese viewers; edit them when translating into another language.
 - Bilibili AI subtitles require being logged in. Without login the extension falls back to audio.
 - Speech accuracy depends on Whisper. Music, heavy background noise and overlapping speakers reduce quality.
+- Subtitle timing comes from Whisper's segment timestamps, spread across split lines by character count. On noisy videos (games, loud music) lines can be 1–2 s early or late. Speech-to-text models that return only text (no timestamps), such as SenseVoice or `gpt-4o-transcribe`, are not supported.
 - Bangumi and live streams are not supported, only regular `/video/` pages.
 - Free-tier rate limits can delay subtitles. If this happens often, switch to another provider (see [Configuration](#configuration)).
 
@@ -131,6 +152,7 @@ npm test             # unit tests (Vitest)
 npm run typecheck    # tsc --noEmit
 npm run build        # production build into dist/
 GROQ_API_KEY=... npm run smoke   # end-to-end: load dist/ into Edge, play a real video, measure latency
+npm run lab          # style lab at http://127.0.0.1:5174 (not part of the extension build): compare translation styles/models side by side on a real video
 ```
 
 The smoke test uses the locally installed Microsoft Edge. Playwright's bundled Chromium lacks H.264/AAC, so Bilibili videos won't play, and branded Chrome refuses `--load-extension`. Set `BLT_CHANNEL=chromium|chrome|msedge` to use another browser. Useful flags:
@@ -155,7 +177,8 @@ src/
   shared/       settings, types, message contracts
 tests/          Vitest unit tests
 scripts/        smoke.mjs – Playwright end-to-end test
-docs/           design spec and implementation plan
+docs/           user guides (guide.md, huong-dan.md), design spec and implementation plan
+lab/            style lab (npm run lab), not part of the extension build
 ```
 
 ## Contributing
@@ -166,7 +189,7 @@ Issues and pull requests are welcome. Before opening a PR:
 2. Add or update unit tests for behavior changes. Logic in `src/core/` should stay pure and testable.
 3. Keep commits focused, using [Conventional Commits](https://www.conventionalcommits.org/) style (`feat:`, `fix:`, `test:`…).
 
-Ideas that would be welcome: more target languages, a status message while waiting on rate limits, support for bangumi pages, and other STT/LLM providers presets.
+Ideas that would be welcome: translating the extension UI (i18n), a status message while waiting on rate limits, support for bangumi pages, and other STT/LLM providers presets.
 
 ## License
 

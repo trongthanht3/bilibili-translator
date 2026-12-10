@@ -60,6 +60,14 @@ export class CueStore {
       .map((c) => ({ zh: c.zh, vi: c.vi! }))
   }
 
+  /** Câu gốc của n cue bắt đầu sau thời điểm t. */
+  zhAfter(t: number, n: number): string[] {
+    return this.list()
+      .filter((c) => c.start > t && c.zh !== '')
+      .slice(0, n)
+      .map((c) => c.zh)
+  }
+
   clear(): void {
     this.byId.clear()
     this.sorted = []

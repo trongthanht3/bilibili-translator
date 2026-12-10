@@ -5,7 +5,7 @@
     <title>Bilibili Dịch Phụ Đề</title>
     <style>
       :root { color-scheme: light dark; --accent: #fb7299; --muted: #888; }
-      body { margin: 0; width: 260px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      body { margin: 0; width: 300px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
       header { padding: 12px 14px 8px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
       header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
       .row { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; }
@@ -14,7 +14,13 @@
       .hidden { display: none; }
       .block { padding: 8px 14px; border-top: 1px solid rgba(127,127,127,.15); }
       .block .label { margin-bottom: 6px; }
-      select { width: 100%; padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(127,127,127,.35); font: inherit; background: transparent; }
+      select, textarea { width: 100%; box-sizing: border-box; padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(127,127,127,.35); font: inherit; background: transparent; }
+      textarea { min-height: 72px; margin-top: 6px; resize: vertical; }
+      .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+      .btns { display: flex; gap: 6px; margin-top: 6px; }
+      button { flex: 1; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(127,127,127,.35); background: transparent; font: inherit; cursor: pointer; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      button:disabled { opacity: .5; cursor: default; }
       footer { padding: 8px 14px 12px; }
       a { color: var(--accent); text-decoration: none; cursor: pointer; }
       input[type=checkbox] { appearance: none; width: 32px; height: 18px; border-radius: 9px; background: #bbb; position: relative; cursor: pointer; transition: background .15s; }
@@ -28,9 +34,15 @@
     <div id="nokey" class="warn hidden">Chưa có API key</div>
     <label class="row">Bật dịch <input type="checkbox" id="enabled" /></label>
     <label class="row hidden" id="videoRow">Tắt cho video này <input type="checkbox" id="disableVideo" /></label>
-    <div class="block hidden" id="profileRow">
-      <div class="label">Văn phong cho video này</div>
+    <div class="block" id="profileRow">
+      <div class="label" id="styleLabel">Văn phong mặc định</div>
       <select id="videoProfile"></select>
+      <textarea id="styleText" placeholder="Tự viết hướng dẫn văn phong, ví dụ: hài hước, xưng mày/tao…"></textarea>
+      <div class="hint" id="styleHint"></div>
+      <div class="btns">
+        <button class="primary" id="saveStyle" disabled>Lưu</button>
+        <button id="saveAsNew" disabled>Lưu thành profile mới</button>
+      </div>
     </div>
     <footer><a id="openOptions">Cài đặt và quản lý profile</a></footer>
     <script type="module" src="./popup.ts"></script>

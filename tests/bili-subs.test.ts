@@ -13,8 +13,14 @@ describe('pickSubtitle', () => {
   it('falls back to AI Chinese', () => {
     expect(pickSubtitle([list[0]])!.lan).toBe('ai-zh')
   })
-  it('uses a Vietnamese track directly without translating', () => {
-    expect(pickSubtitle([{ lan: 'vi', subtitle_url: '//v' }, ...list])).toMatchObject({ lan: 'vi', translate: false })
+  it('uses a track in the target language directly without translating', () => {
+    expect(pickSubtitle([{ lan: 'vi', subtitle_url: '//v' }, ...list], 'vi')).toMatchObject({ lan: 'vi', translate: false })
+    expect(pickSubtitle([{ lan: 'en-US', subtitle_url: '//e' }, ...list], 'en')).toMatchObject({ lan: 'en-US', translate: false })
+  })
+  it('translates from Chinese when there is no track in the target language (or no language code)', () => {
+    expect(pickSubtitle([{ lan: 'vi', subtitle_url: '//v' }, ...list], 'en')).toMatchObject({ lan: 'zh-CN', translate: true })
+    expect(pickSubtitle([{ lan: 'vi', subtitle_url: '//v' }, ...list])).toMatchObject({ lan: 'zh-CN', translate: true })
+    expect(pickSubtitle([{ lan: 'ai-en', subtitle_url: '//a' }, ...list], 'en')).toMatchObject({ lan: 'zh-CN', translate: true })
   })
   it('ignores entries with empty urls', () => {
     expect(pickSubtitle([{ lan: 'ai-zh', subtitle_url: '' }])).toBeNull()

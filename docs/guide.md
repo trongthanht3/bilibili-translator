@@ -1,0 +1,237 @@
+# Bilibili Translator user guide
+
+[Tiếng Việt](huong-dan.md) · **English**
+
+A Chrome/Edge extension that shows translated subtitles on bilibili.com videos, even videos that have no subtitles. It translates into Vietnamese by default. You can switch to English, 日本語, 한국어 and others, or type the name of any language.
+
+- **The video has Bilibili subtitles** (CC or AI): the extension translates them. If there is already a human-made track in your target language, it shows that track directly without translating.
+- **The video has no subtitles**: the extension prefetches the audio, transcribes it with a speech-to-text model, then translates it with an LLM. It stays about 90 seconds ahead of where you are watching.
+
+The extension's own interface (popup, settings, status messages) is in Vietnamese. This guide gives an English gloss next to every label.
+
+Contents:
+
+1. [Install](#1-install)
+2. [Get an API key](#2-get-an-api-key)
+3. [Choose a setup](#3-choose-a-setup)
+4. [Watch a video](#4-watch-a-video)
+5. [Style and glossary](#5-style-and-glossary)
+6. [Re-translate a video](#6-re-translate-a-video)
+7. [Troubleshooting](#7-troubleshooting)
+8. [Costs](#8-costs)
+9. [Privacy](#9-privacy)
+
+## 1. Install
+
+The extension is not on the Chrome Web Store yet, so you build it once from source. You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+git clone https://github.com/trongthanht3/bilibili-translator.git
+cd bilibili-translator
+npm install
+npm run build
+```
+
+Then load it into your browser:
+
+1. Open `chrome://extensions` (Edge: `edge://extensions`).
+2. Turn on **Developer mode** in the top corner.
+3. Click **Load unpacked** and select the `dist/` folder you just built.
+4. The extension's settings page (**Cài đặt**) opens automatically. Continue with step 2.
+
+Pin the extension icon to the toolbar (puzzle-piece icon, then the pin) so the popup is one click away.
+
+**Updating:** run `git pull`, `npm install` and `npm run build`, then click the reload button ↻ on the extension's card in `chrome://extensions`.
+
+## 2. Get an API key
+
+The extension has no server of its own. It calls the AI provider directly with your key. The key is stored only in your browser, and Bilibili's pages cannot read it.
+
+**Groq (free, recommended for speech-to-text):**
+
+1. Go to [console.groq.com/keys](https://console.groq.com/keys) and sign in with Google or GitHub. No card is needed.
+2. Click **Create API Key**, give it any name, and copy the key (it starts with `gsk_`).
+3. Paste it into **API key** under **Kết nối** (Connection) on the settings page.
+
+**OpenRouter (optional; many good translation models, some free):**
+
+1. Go to [openrouter.ai/keys](https://openrouter.ai/keys), sign in and create a key (it starts with `sk-or-v1-`).
+2. Models ending in `:free` cost nothing. Paid models need a few dollars of credit, which lasts a long time with this extension (see [Costs](#8-costs)).
+
+## 3. Choose a setup
+
+Every setting saves automatically. On the settings page:
+
+- **Kết nối** (Connection) is the shared connection.
+- The collapsed part **Kết nối riêng cho dịch / nghe (tùy chọn)** (Separate connection for translation / listening, optional) lets you use a different provider for each task.
+- Model fields suggest the models offered by the provider, and you can still type any model name.
+
+### Setup A: Groq only (completely free)
+
+This is the default. You only paste your Groq key.
+
+| Field | Value |
+|---|---|
+| Base URL | `https://api.groq.com/openai/v1` |
+| API key | your Groq key |
+| Dịch: chính / dự phòng (Translation: primary / fallback) | `qwen/qwen3.8-27b` / `openai/gpt-oss-20b` |
+| Nghe: chính / dự phòng (Speech-to-text: primary / fallback) | `whisper-large-v3` / `whisper-large-v3-turbo` |
+
+Groq's free tier transcribes about 6 hours of video per day. Groq's translation models have daily token limits, so heavy viewing may show "Hết quota dịch" (translation quota exhausted).
+
+### Setup B: Groq for speech, OpenRouter for translation (recommended)
+
+Speech-to-text stays free on Groq. Translation uses newer models on OpenRouter, which give better style.
+
+1. Under **Kết nối** (Connection): Base URL `https://api.groq.com/openai/v1` and your Groq key.
+2. Open **Kết nối riêng cho dịch / nghe** (Separate connection) and fill in:
+   - **Dịch: Base URL** (Translation: Base URL): `https://openrouter.ai/api/v1`
+   - **Dịch: API key** (Translation: API key): your OpenRouter key
+3. Under **Model**, pick one of these translation models:
+   - `meta/muse-ember-1.1:free`: free, fast, good enough.
+   - `google/gemini-3.1-flash-lite`: very fast, about $0.01–0.05 per hour of video.
+   - `qwen/qwen3.8-flash`: cheap, strong Chinese understanding.
+   - Fallback: `openai/gpt-oss-20b`. It is cheap but often renders names in English.
+
+Your Groq key is never sent to OpenRouter, and the OpenRouter key is never sent to Groq.
+
+### Setup C: OpenRouter only
+
+| Field | Value |
+|---|---|
+| Base URL | `https://openrouter.ai/api/v1` |
+| API key | your OpenRouter key |
+| Nghe: chính (Speech-to-text: primary) | `openai/whisper-large-v3-turbo` (about 3× cheaper than `openai/whisper-large-v3`, similar quality) |
+| Translation | as in Setup B |
+
+Speech-to-text then costs about $0.02–0.05 per hour of video.
+
+### Other settings
+
+- **Dịch sang** (Translate to): the target language, Tiếng Việt by default.
+  - Pick from the list: English, Bahasa Indonesia, ไทย, 日本語, 한국어, Español, Português, Français, Deutsch, Русский.
+  - Or type any language name, e.g. `Italiano` or `Tagalog`.
+  - The built-in style profiles are written for Vietnamese viewers, so edit the style instructions when you translate into another language (see [section 5](#5-style-and-glossary)).
+- **Ngôn ngữ nói** (Spoken language): keep "Tiếng Phổ thông" (Mandarin). Choose "Tự nhận diện" (auto-detect) only for videos in Cantonese, Japanese, etc.
+- **Kiểu phụ đề** (Subtitle mode): "Song ngữ" (bilingual: translation plus the original line) or "Chỉ bản dịch" (translation only).
+- **Cỡ chữ** (Font size), in px.
+
+The extension always turns reasoning off, or down to the lowest level the model allows, so subtitles arrive quickly. There is nothing to configure.
+
+## 4. Watch a video
+
+Open any `bilibili.com/video/BV...` page. Paths with a locale such as `/en/video/` or `/vi/video/` also work. After about 2 seconds of playback, translated subtitles appear at the bottom of the player.
+
+- Right after opening a video, the first subtitles take a few seconds. Seeking to an unprocessed part takes 1–5 seconds.
+- A line that is not translated yet shows the original Chinese for a moment, then switches to the translation.
+- The extension never pauses the video. It starts working only when the tab is visible and the video has actually played for about 2 seconds, so background tabs use no quota.
+
+**Status line** in the top-right corner of the player:
+
+| Status | Meaning |
+|---|---|
+| `Đang chuẩn bị…` | Preparing: loading video info and existing subtitles |
+| `Đang nghe…` | Listening: sending audio to speech-to-text |
+| `Đang dịch…` | Translating |
+| `Trước 45s` | Subtitles are ready 45 seconds ahead of you; all good |
+| `Hết quota nghe hôm nay` | Speech-to-text quota used up for today (see [Troubleshooting](#7-troubleshooting)) |
+| `Hết quota dịch, thử lại sau` | The translation model is rate-limited; the extension retries after a minute |
+| `Lỗi: Kiểm tra API key hoặc model (HTTP …)` | Error: wrong or expired key, or the model name does not exist |
+
+**Popup** (click the extension icon):
+
+- **Bật dịch** (Enable translation): turn the whole extension on or off.
+- **Tắt cho video này** (Off for this video): disable it on the current video only.
+- **Văn phong cho video này** (Style for this video): pick a style profile for this video. "Theo mặc định" (Default) uses the default profile. On other pages this picks the default profile.
+- The text box shows the selected profile's style instructions, and you can edit them right there:
+  - **Lưu** (Save) overwrites the selected profile.
+  - **Lưu thành profile mới** (Save as new profile) creates a new profile from your text and uses it for this video.
+- **Cài đặt và quản lý profile** (Settings and profiles) opens the settings page.
+
+## 5. Style and glossary
+
+Each **style profile** (**Profile văn phong**) has a name, style instructions and a glossary. Four come built in: Tự nhiên (natural), Trẻ trung (young), Trang trọng (formal) and Game. Add or edit profiles under **Profile văn phong** in the settings, and click **Đặt làm mặc định** (Set as default) to choose the profile used for every video.
+
+**Style instructions** (**Hướng dẫn văn phong**) are a few sentences describing how to translate, written as you would brief a human translator. They can be in any language; translations always come out in the language chosen in **Dịch sang** (Translate to). For example, when translating into English:
+
+> Casual gamer talk, keep weapon and map names in English as players call them.
+
+**Glossary** (**Bảng thuật ngữ**): one `source = translation` pair per line. Use it to keep names consistent and to fix speech-recognition homophone errors:
+
+```
+UP主 = uploader
+三角洲行动 = Delta Force
+威龙 = Wei Long
+红狼 = Red Wolf
+```
+
+**Thử văn phong** (Try style) translates a sample line so you can preview the result.
+
+The extension translates in batches of about 40 lines. Each batch is sent with the video title, the 10 lines translated just before and the 6 original lines just after. This keeps pronouns and meaning consistent across batches.
+
+## 6. Re-translate a video
+
+Subtitles for videos you have watched are stored in your browser, so reopening a video costs no quota.
+
+- **Changing the style or the target language** re-translates automatically without transcribing the audio again. Switching back reuses the earlier translation.
+- **Changing the model** keeps existing translations. To redo a video, click **↻ Dịch lại** (Re-translate) in the top-right corner of the player. It deletes the stored subtitles for that video, then transcribes and translates it again with the current models and style.
+
+Each click on ↻ uses that video's speech-to-text quota again.
+
+## 7. Troubleshooting
+
+**English or Chinese subtitles appear first.**
+Those are Bilibili's own CC/AI subtitles, not the extension's. Turn them off with the subtitle (CC) button in Bilibili's player controls.
+
+**No subtitles at all.**
+Check in order:
+
+- The popup has translation enabled, and this video is not turned off.
+- An API key is set. If it is missing, the popup shows "Chưa có API key" (no API key yet).
+- The video is actually playing and the tab is visible.
+- The page is a `/video/` page. Bangumi (series) and live streams are not supported yet.
+
+If it still does not work, reload the page.
+
+**Subtitles appear too early or too late.**
+Timestamps come from the speech-to-text model. On noisy videos (games, loud music), being 1–2 seconds off is normal. The extension splits long segments into short lines. If the video was processed by an older version of the extension, click **↻ Dịch lại** to redo it with the new splitting.
+
+**`Hết quota nghe hôm nay` (speech-to-text quota used up).**
+Groq's free tier allows about 8 hours of audio per day. You can wait until the next day, or move speech-to-text to OpenRouter with `openai/whisper-large-v3-turbo` (see [Setup C](#setup-c-openrouter-only)).
+
+**`Hết quota dịch, thử lại sau` (translation quota exhausted).**
+The translation model is rate-limited. The extension switches to the fallback model and retries. If this happens often, move translation to OpenRouter (see [Setup B](#setup-b-groq-for-speech-openrouter-for-translation-recommended)). OpenRouter's `:free` models are sometimes overloaded too; set a cheap paid model as the fallback.
+
+**`Lỗi: Kiểm tra API key hoặc model (HTTP 401/403/404)`.**
+The key is wrong or revoked, or the model name does not exist at that provider. Open the settings and pick a model from the suggestions.
+
+**The video has AI subtitles but the extension still transcribes the audio.**
+Bilibili shows AI subtitles only to logged-in users. Log in to bilibili.com and reload the page.
+
+**Character names are translated inconsistently.**
+Add them to the **Bảng thuật ngữ** (Glossary) of the profile you use, then click **↻ Dịch lại**.
+
+**Translations come out in the wrong language.**
+Check **Dịch sang** (Translate to). If you typed a custom language name, use its common English or native name, for example `Italiano` or `Italian`.
+
+## 8. Costs
+
+Measured in December 2026. Provider prices can change.
+
+| Part | Option | Per hour of video |
+|---|---|---|
+| Speech-to-text | Groq free tier | $0 (about 6 hours of video per day) |
+| Speech-to-text | OpenRouter `openai/whisper-large-v3-turbo` | about $0.02 |
+| Speech-to-text | OpenRouter `openai/whisper-large-v3` | about $0.05 |
+| Translation | OpenRouter `meta/muse-ember-1.1:free` | $0 |
+| Translation | OpenRouter `openai/gpt-oss-20b` | under $0.005 |
+| Translation | OpenRouter `qwen/qwen3.8-flash` | $0.005–0.016 |
+| Translation | OpenRouter `google/gemini-3.1-flash-lite` | $0.014–0.046 |
+
+Videos that already have Bilibili subtitles cost nothing for speech-to-text.
+
+## 9. Privacy
+
+- The extension runs only on Bilibili video pages, and sends data only to Bilibili and the AI providers you configured.
+- Audio chunks and subtitle text go to those providers for transcription and translation. Nothing else is collected, and there is no analytics.
+- Your API keys and translated subtitles stay in your browser. The oldest videos are pruned from the cache automatically.

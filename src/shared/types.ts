@@ -49,9 +49,16 @@ export interface Settings {
   enabled: boolean
   apiKey: string
   baseUrl: string
+  /** Kết nối riêng cho dịch (LLM) và nghe (STT). Trống = dùng apiKey/baseUrl chung. Xem endpointFor. */
+  translateBaseUrl: string
+  translateApiKey: string
+  sttBaseUrl: string
+  sttApiKey: string
   sttModels: string[]
   translateModels: string[]
   languageMode: 'zh' | 'auto'
+  /** Ngôn ngữ đích, tên tự do (gợi ý trong TARGET_LANGUAGES). Trường `vi` của Cue là bản dịch sang ngôn ngữ này. */
+  targetLang: string
   displayMode: DisplayMode
   fontSize: number
   /** Profile văn phong (tên, hướng dẫn văn phong, bảng thuật ngữ). */
@@ -69,4 +76,4 @@ export interface StyleProfile {
   glossary: string
 }
 
-export type PublicSettings = Omit<Settings, 'apiKey'>
+export type PublicSettings = Omit<Settings, 'apiKey' | 'translateApiKey' | 'sttApiKey'>

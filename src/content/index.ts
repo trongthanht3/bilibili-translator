@@ -1,6 +1,6 @@
 // Điểm vào isolated world: quản lý vòng đời Session theo video đang mở.
 import { TRANSLATE_PORT, type SttResult, type SwRequest, type TranslateMsg, type TranslateReq } from '../shared/messages'
-import { needsRestart } from '../shared/settings'
+import { needsRestart, videoKey } from '../shared/settings'
 import type { AudioTrack, Cue, Fragment, PublicSettings, Settings, VideoInfo } from '../shared/types'
 import { callMain, onMainEvent } from './bridge'
 import { Overlay, findPlayerHost } from './overlay'
@@ -41,7 +41,7 @@ const main: SessionDeps['main'] = {
   getAudioTrack: (b, c) => callMain<AudioTrack>('getAudioTrack', b, c),
   getFragments: (t) => callMain<{ frags: Fragment[]; init: ArrayBuffer }>('getFragments', t),
   fetchChunk: (t, init, f, from, to) => callMain<ArrayBuffer>('fetchChunk', t, init, f, from, to),
-  getSubtitle: (b, c) => callMain<Cue[] | null>('getSubtitle', b, c),
+  getSubtitle: (b, c, lang) => callMain<Cue[] | null>('getSubtitle', b, c, lang),
 }
 
 const sw: SessionDeps['sw'] = {
@@ -77,7 +77,7 @@ async function switchTo(video: VideoInfo | null) {
   if (!video) return
   const host = await waitForHost(gen)
   if (!host || gen !== generation) return
-  overlay = new Overlay(host)
+  overlay = new Overlay(host, () => void retranslate(video))
   session = new Session(video, {
     main,
     sw,
@@ -88,6 +88,16 @@ async function switchTo(video: VideoInfo | null) {
   })
   console.debug('[BLT] session start', video.bvid, video.cid, video.title)
   await session.start()
+}
+
+/** Nút "Dịch lại": dừng session cũ trước (để nó không ghi bản dịch cũ vào cache), xóa bản dịch, chạy lại. */
+async function retranslate(video: VideoInfo) {
+  if (!sameVideo(video, current)) return
+  ++generation
+  session?.destroy()
+  session = null
+  await send({ type: 'clearVideo', key: videoKey(video) })
+  if (sameVideo(video, current)) void switchTo(video)
 }
 
 function sameVideo(a: VideoInfo | null, b: VideoInfo | null) {

@@ -85,7 +85,7 @@ function toTrack(a: any): AudioTrack {
   }
 }
 
-function lowestAudio(dash: any): AudioTrack {
+export function lowestAudio(dash: any): AudioTrack {
   const list = [...(dash?.audio ?? [])].sort((x: any, y: any) => x.bandwidth - y.bandwidth)
   if (!list.length) throw new Error('video không có luồng âm thanh DASH')
   return toTrack(list[0])
@@ -134,10 +134,10 @@ export async function fetchChunk(track: AudioTrack, init: ArrayBuffer, frags: Fr
   return buildChunkBytes(new Uint8Array(init), body).buffer as ArrayBuffer
 }
 
-export async function getSubtitle(bvid: string, cid: number): Promise<Cue[] | null> {
+export async function getSubtitle(bvid: string, cid: number, targetCode?: string): Promise<Cue[] | null> {
   const d = await getJson(await signed('https://api.bilibili.com/x/player/wbi/v2', { bvid, cid }))
   const list: SubtitleEntry[] = d?.subtitle?.subtitles ?? []
-  const pick = pickSubtitle(list)
+  const pick = pickSubtitle(list, targetCode)
   console.debug('[BLT] subtitle', pick?.lan ?? 'none', 'need_login_subtitle=', d?.need_login_subtitle)
   if (!pick) return null
   const r = await fetch(pick.url)

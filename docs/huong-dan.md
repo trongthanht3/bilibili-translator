@@ -1,8 +1,10 @@
 # Hướng dẫn sử dụng Bilibili Dịch Phụ Đề
 
-Extension cho Chrome/Edge, hiện phụ đề tiếng Việt ngay trên video bilibili.com, kể cả video không có phụ đề.
+**Tiếng Việt** · [English](guide.md)
 
-- Video có phụ đề của Bilibili (CC hoặc AI): extension dịch luôn phụ đề đó.
+Extension cho Chrome/Edge, hiện phụ đề đã dịch ngay trên video bilibili.com, kể cả video không có phụ đề. Mặc định dịch sang tiếng Việt, đổi được sang English, 日本語, 한국어… hoặc ngôn ngữ bất kỳ.
+
+- Video có phụ đề của Bilibili (CC hoặc AI): extension dịch luôn phụ đề đó. Nếu có sẵn phụ đề bằng đúng ngôn ngữ bạn chọn thì dùng thẳng, không cần dịch.
 - Video không có phụ đề: extension tải trước phần âm thanh, nhận dạng giọng nói (speech-to-text, gọi tắt là "nghe") rồi dịch bằng LLM. Nó luôn chạy trước chỗ bạn đang xem khoảng 90 giây.
 
 Mục lục:
@@ -100,15 +102,16 @@ Cách này tốn khoảng 0,02–0,05 USD tiền nghe cho mỗi giờ video.
 
 ### Các ô khác
 
+- **Dịch sang**: ngôn ngữ đích, mặc định Tiếng Việt. Chọn trong danh sách (English, Bahasa Indonesia, ไทย, 日本語, 한국어, Español, Português, Français, Deutsch, Русский) hoặc gõ tên ngôn ngữ bất kỳ, ví dụ `Italiano`, `Tagalog`. Các profile văn phong có sẵn viết cho tiếng Việt; dịch sang ngôn ngữ khác thì nên sửa hướng dẫn văn phong cho hợp (xem [mục 5](#5-văn-phong-và-thuật-ngữ)).
 - **Ngôn ngữ nói**: để "Tiếng Phổ thông". Chỉ chọn "Tự nhận diện" khi video nói tiếng Quảng, tiếng Nhật…
-- **Kiểu phụ đề**: song ngữ (tiếng Việt kèm câu gốc) hoặc chỉ tiếng Việt.
+- **Kiểu phụ đề**: song ngữ (bản dịch kèm câu gốc) hoặc chỉ bản dịch.
 - **Cỡ chữ**: tính bằng px.
 
 Extension luôn tắt hoặc giảm reasoning của model xuống mức thấp nhất mà model cho phép, để phụ đề ra nhanh. Bạn không cần chỉnh gì.
 
 ## 4. Xem video
 
-Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/vi/video/` hay `/en/video/` cũng chạy được. Sau khoảng 2 giây phát, phụ đề tiếng Việt hiện ở cuối khung video.
+Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/vi/video/` hay `/en/video/` cũng chạy được. Sau khoảng 2 giây phát, phụ đề đã dịch hiện ở cuối khung video.
 
 - Lúc mới mở, phụ đề cần vài giây mới có. Khi tua tới đoạn chưa xử lý, phụ đề cần 1–5 giây.
 - Câu chưa dịch kịp thì tạm hiện câu gốc tiếng Trung, dịch xong sẽ tự thay.
@@ -144,6 +147,10 @@ Mỗi **profile văn phong** gồm tên, hướng dẫn văn phong và bảng th
 
 > Dịch kiểu streamer game Việt, xưng tao/mày giữa đồng đội, giữ nguyên tên súng, tên map và thuật ngữ game (loot, rush, camp).
 
+Hướng dẫn văn phong viết bằng tiếng gì cũng được; bản dịch luôn ra đúng ngôn ngữ đã chọn ở ô **Dịch sang**. Ví dụ khi dịch sang tiếng Anh:
+
+> Casual gamer talk, keep weapon and map names in English as players call them.
+
 **Bảng thuật ngữ** viết mỗi dòng một cặp `gốc = dịch`. Bảng này dùng để giữ tên riêng nhất quán và sửa lỗi nghe sai đồng âm:
 
 ```
@@ -161,7 +168,7 @@ Extension dịch theo lô khoảng 40 câu. Mỗi lô gửi kèm tiêu đề vid
 
 Phụ đề của video đã xem được lưu trong máy, nên mở lại không tốn quota.
 
-- **Đổi văn phong**: video tự dịch lại theo văn phong mới mà không phải nghe lại. Đổi về văn phong cũ thì dùng lại bản dịch cũ.
+- **Đổi văn phong hoặc ngôn ngữ đích**: video tự dịch lại mà không phải nghe lại. Đổi về như cũ thì dùng lại bản dịch cũ.
 - **Đổi model**: bản dịch cũ vẫn được giữ. Muốn làm lại thì bấm nút **↻ Dịch lại** ở góc trên bên phải của player. Nút này xóa phụ đề đã lưu của video đó rồi nghe và dịch lại bằng model và văn phong hiện tại.
 
 Mỗi lần bấm ↻ sẽ tốn lại quota nghe của video đó.

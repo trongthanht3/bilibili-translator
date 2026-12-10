@@ -2,19 +2,19 @@
 
 [English](README.md) · **Tiếng Việt**
 
-Extension Chrome/Edge hiện phụ đề tiếng Việt ngay trên video bilibili.com.
+Extension Chrome/Edge hiện phụ đề đã dịch ngay trên video bilibili.com. Mặc định dịch sang tiếng Việt, đổi được sang English, 日本語, 한국어… hoặc gõ tên ngôn ngữ bất kỳ.
 
 - Video có sub của Bilibili (sub CC hoặc sub AI, sub AI cần đăng nhập): dịch luôn sub đó, không phải nghe.
 - Video không có sub: tự tải trước phần âm thanh, đưa qua Whisper (Groq) để ra chữ, rồi LLM dịch. Extension luôn xử lý trước khoảng 90 giây so với chỗ đang xem, nên phụ đề khớp lời mà không bị trễ.
 
-**Hướng dẫn chi tiết cho người dùng** (cài đặt, lấy key, cấu hình khuyên dùng, xử lý sự cố, chi phí): [docs/huong-dan.md](docs/huong-dan.md).
+**Hướng dẫn chi tiết cho người dùng** (cài đặt, lấy key, cấu hình khuyên dùng, xử lý sự cố, chi phí): [Tiếng Việt](docs/huong-dan.md) · [English](docs/guide.md).
 
 ## Cài đặt
 
 1. `npm install`, sau đó `npm run build`.
 2. Mở `chrome://extensions` (hoặc `edge://extensions`), bật **Developer mode**, bấm **Load unpacked** và chọn thư mục `dist/`.
 3. Trang Cài đặt sẽ tự mở. Dán API key Groq vào đó (lấy miễn phí tại [console.groq.com](https://console.groq.com), không cần thẻ).
-4. Mở một video Bilibili bất kỳ. Sau khoảng 2 giây phát, phụ đề tiếng Việt sẽ hiện.
+4. Mở một video Bilibili bất kỳ. Sau khoảng 2 giây phát, phụ đề đã dịch sẽ hiện.
 
 Sửa code xong thì chạy lại `npm run build`, rồi bấm nút ↻ của extension trong trang extensions.
 
@@ -28,7 +28,8 @@ Sửa code xong thì chạy lại `npm run build`, rồi bấm nút ↻ của ex
   - Ô model gợi ý danh sách model lấy từ `GET /models` của Base URL, vẫn gõ tên bất kỳ được.
   - Tùy chọn (mục Kết nối, phần thu gọn): **Base URL / API key riêng cho dịch và cho nghe**, ví dụ nghe bằng Whisper của Groq nhưng dịch bằng LLM của nhà cung cấp khác. Để trống thì dùng kết nối chung. Có Base URL riêng thì phải có key riêng, key chung không bị gửi sang đó.
   - Ngôn ngữ nói: tiếng Phổ thông, hoặc tự nhận diện.
-  - Hiển thị: song ngữ hoặc chỉ tiếng Việt, cỡ chữ.
+  - **Dịch sang**: ngôn ngữ đích, mặc định Tiếng Việt. Chọn trong danh sách hoặc gõ tên ngôn ngữ bất kỳ. Bilibili có sẵn sub do người làm bằng đúng ngôn ngữ đó thì dùng thẳng, không dịch.
+  - Hiển thị: song ngữ hoặc chỉ bản dịch, cỡ chữ.
   - **Profile văn phong**: mỗi profile có tên, hướng dẫn văn phong và **bảng thuật ngữ** (`UP主 = UP chủ`). Có sẵn Tự nhiên / Trẻ trung / Trang trọng / Game, thêm được profile mới, chọn một profile làm **mặc định** (★). Nút **Thử văn phong** để xem trước.
 - Dịch có ngữ cảnh: mỗi lô khoảng 40 câu gửi kèm tiêu đề video, 10 câu đã dịch ngay trước và 6 câu gốc ngay sau (đánh số nối tiếp, chỉ để hiểu ý, không dịch), nên câu bị cắt ở cuối lô vẫn dịch trọn ý và xưng hô giữ nhất quán.
 - Whisper hay gộp nhiều câu vào một đoạn dài 10–30 giây. Extension tách các đoạn đó thành từng dòng ngắn khoảng 16 chữ: ưu tiên ngắt ở dấu câu, khoảng trắng và trợ từ cuối câu (啊, 吧, 了…), chỉ cắt ở ranh giới từ, rồi chia mốc thời gian theo số chữ.

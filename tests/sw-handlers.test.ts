@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { openCache } from '../src/background/cache'
 import { createHandlers } from '../src/background/handlers'
-import { DEFAULT_SETTINGS } from '../src/shared/settings'
+import { DEFAULT_SETTINGS, promptHash, withVideoStyle } from '../src/shared/settings'
 import type { Settings } from '../src/shared/types'
 
 let n = 0
@@ -109,12 +109,82 @@ describe('per-video profile in the service worker', () => {
   })
 })
 
+describe('reasoning ladder', () => {
+  const run = async (reject: (body: any) => Response | null) => {
+    const cache = await openCache(`sw-${++n}`)
+    const efforts: unknown[] = []
+    const h = createHandlers({
+      fetchImpl: mkFetch((_u, init) => {
+        const body = JSON.parse(String(init.body))
+        efforts.push(body.reasoning_effort ?? 'default')
+        return reject(body) ?? sse('1|Xin chào')
+      }),
+      getSettings: async () => settings,
+      cache,
+    })
+    return { h, efforts }
+  }
+  const mandatory = () => new Response('{"error":{"message":"Reasoning is mandatory for this endpoint and cannot be disabled."}}', { status: 400 })
+
+  it('steps up only as far as the provider requires, then remembers it per model', async () => {
+    const { h, efforts } = await run((b) => (b.reasoning_effort === 'none' ? mandatory() : null))
+    expect(await h.testStyle('x', '')).toBe('Xin chào')
+    expect(await h.testStyle('x', '')).toBe('Xin chào')
+    expect(efforts).toEqual(['none', 'minimal', 'minimal'])
+  })
+
+  it('falls back to the provider default when every level is rejected', async () => {
+    const { h, efforts } = await run((b) => (b.reasoning_effort ? mandatory() : null))
+    expect(await h.testStyle('x', '')).toBe('Xin chào')
+    expect(efforts).toEqual(['none', 'minimal', 'low', 'default'])
+  })
+
+  it('does not retry other errors', async () => {
+    const { h, efforts } = await run(() => new Response('bad key', { status: 401 }))
+    await expect(h.testStyle('x', '')).rejects.toThrow(/401/)
+    expect(efforts).toEqual(['none'])
+  })
+})
+
+describe('clearVideo', () => {
+  it('drops only the current style\'s translations of that video', async () => {
+    const { h, cache } = await setup(() => sse('1|A'))
+    const hash = promptHash(withVideoStyle(settings, 'BV1'))
+    await cache.addTranslations('BV1:7', hash, { x: 'A' })
+    await cache.addTranslations('BV1:7', 'other-style', { x: 'B' })
+    await h.clearVideo('BV1:7')
+    expect((await cache.load('BV1:7', hash)).translations).toEqual({})
+    expect((await cache.load('BV1:7', 'other-style')).translations).toEqual({ x: 'B' })
+  })
+})
+
 describe('settings and style test', () => {
-  it('never exposes the api key', async () => {
-    const { h } = await setup(() => sttOk())
-    const s = await h.getSettings()
+  it('never exposes any api key', async () => {
+    const cache = await openCache(`sw-${++n}`)
+    const own = { ...settings, translateApiKey: 'tr-secret', sttApiKey: 'stt-secret' }
+    const s = await createHandlers({ fetchImpl: mkFetch(() => sttOk()), getSettings: async () => own, cache }).getSettings()
     expect('apiKey' in s).toBe(false)
-    expect(JSON.stringify(s)).not.toContain('secret-key')
+    expect(JSON.stringify(s)).not.toMatch(/secret/)
+  })
+
+  it('routes translation and stt to their own endpoints', async () => {
+    const cache = await openCache(`sw-${++n}`)
+    const calls: string[] = []
+    const own = { ...settings, translateBaseUrl: 'https://llm.example/v1', translateApiKey: 'tr-key' }
+    const h = createHandlers({
+      fetchImpl: mkFetch((url, init) => {
+        calls.push(`${url} ${(init.headers as Record<string, string>).Authorization}`)
+        return url.includes('/chat/') ? sse('1|Xin chào') : sttOk()
+      }),
+      getSettings: async () => own,
+      cache,
+    })
+    await h.testStyle('x', '')
+    await h.stt({ key: 'BV1:1', plan, offset: 0, audioB64: b64 })
+    expect(calls).toEqual([
+      'https://llm.example/v1/chat/completions Bearer tr-key',
+      `${DEFAULT_SETTINGS.baseUrl}/audio/transcriptions Bearer secret-key`,
+    ])
   })
 
   it('translates the fixed sample sentence', async () => {

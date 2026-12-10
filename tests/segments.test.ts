@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isHallucination, segmentsToCues, type WhisperSegment } from '../src/core/segments'
+import { MAX_CUE_CHARS, isHallucination, segmentsToCues, splitSegment, type WhisperSegment } from '../src/core/segments'
 import { HALLUCINATION_PATTERNS } from '../src/shared/settings'
 
 const plan = { audioFrom: 11, ownFrom: 11, ownTo: 17, audioTo: 18, ownStart: 55.15, ownEnd: 85.2 }
@@ -47,5 +47,34 @@ describe('chunk boundary (final review I1)', () => {
       { start: 6.6, end: 8, text: '真的很好', avg_logprob: -0.2 }, // abs 31.6 → của B
     ]
     expect(segmentsToCues(segs, planB, 25, HALLUCINATION_PATTERNS).map((c) => c.zh)).toEqual(['真的很好'])
+  })
+})
+
+describe('splitSegment (Whisper gộp nhiều câu vào một segment dài)', () => {
+  it('keeps a short segment as one line', () => {
+    expect(splitSegment({ start: 1, end: 3, text: '真的很好' })).toEqual([{ start: 1, end: 3, text: '真的很好' }])
+  })
+
+  it('splits at punctuation/spaces and at word boundaries, timing proportional to characters', () => {
+    const text = '哥拿着弟弟孝敬你啊拿着呀别客气拿着拿着放回去吧我们都吃饱了不差你这顶有事哪有这么惨等我们打完老太一起走好'
+    const lines = splitSegment({ start: 45, end: 66, text })
+    expect(lines.length).toBeGreaterThan(2)
+    expect(lines.map((l) => l.text).join('')).toBe(text)
+    expect(lines[0].text).toBe('哥拿着弟弟孝敬你啊')
+    for (const l of lines) expect([...l.text].length).toBeLessThanOrEqual(MAX_CUE_CHARS)
+    expect(lines[0].start).toBe(45)
+    expect(lines.at(-1)!.end).toBe(66)
+    for (let i = 1; i < lines.length; i++) expect(lines[i].start).toBe(lines[i - 1].end)
+    expect(lines[1].start).toBeCloseTo(45 + (21 * 9) / [...text].length)
+    expect(splitSegment({ start: 0, end: 9, text: '今天就给你尝尝奶奶的60发M700超长带胎弹鼓' }).some((l) => l.text.includes('M700'))).toBe(true)
+  })
+
+  it('keeps the part of a long segment that starts inside the owned range (no gap at chunk seams)', () => {
+    // Chunk sở hữu [95, 125), audio từ 90: segment 90→118 vắt qua ranh giới.
+    const planC = { audioFrom: 18, ownFrom: 19, ownTo: 25, audioTo: 26, ownStart: 95, ownEnd: 125 }
+    const segs: WhisperSegment[] = [{ start: 0, end: 28, text: '今天就给你尝尝奶奶的六十发超长弹鼓 老太太更年期了吗 这么爆炸啊 先拉他正在救援 我没子弹了', avg_logprob: -0.2 }]
+    const cues = segmentsToCues(segs, planC, 90, HALLUCINATION_PATTERNS)
+    expect(cues.map((c) => c.zh)).toEqual(['的六十发超长弹鼓 老太太更年期了吗', '这么爆炸啊 先拉他正在救援', '我没子弹了'])
+    expect(cues[0].start).toBeGreaterThanOrEqual(95)
   })
 })

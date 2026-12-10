@@ -53,6 +53,19 @@ describe('VideoCache', () => {
     expect((await c.load('s:1', 'h2')).translations).toEqual({})
   })
 
+  it('clears the transcript and one style\'s translations, keeps other styles', async () => {
+    const c = await fresh()
+    await c.addTranscript('s:1', [cue(0, '你好')], [0, 5])
+    await c.addTranslations('s:1', 'h1', { '0': 'Cũ' })
+    await c.addTranslations('s:1', 'h2', { '0': 'Khác' })
+    await c.clearVideo('s:1', 'h1')
+    const r = await c.load('s:1', 'h1')
+    expect(r.translations).toEqual({})
+    expect(r.cues).toEqual([])
+    expect(r.covered).toEqual([])
+    expect((await c.load('s:1', 'h2')).translations).toEqual({ '0': 'Khác' })
+  })
+
   it('prunes least recently used videos', async () => {
     let t = 0
     const c = await openCache(`test-${++n}`, () => ++t)

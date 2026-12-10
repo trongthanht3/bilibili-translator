@@ -1,3 +1,4 @@
+import { CHAT_TIMEOUT_MS } from '../background/groq'
 import { CueStore } from '../core/cue-store'
 import { Scheduler } from '../core/scheduler'
 import type { CacheResult, SttResult, TranslateReq } from '../shared/messages'
@@ -35,11 +36,16 @@ const FATAL_HTTP = [401, 403, 404]
 const backoffMs = (n: number) => Math.min(MAX_BACKOFF_MS, ERROR_BACKOFF_MS * 2 ** Math.max(0, n - 1))
 const shortMsg = (m: string) => m.split(/\r?\n/)[0].slice(0, 60)
 const fatalText = (status: number) => `Lỗi: Kiểm tra API key hoặc model (HTTP ${status})`
-const TRANSLATE_BATCH = 40
-/** Stream dịch không xong sau ngần này thì coi như treo: hủy và thử lại. */
-const TRANSLATE_STALL_MS = 30_000
+export const TRANSLATE_BATCH = 40
+/**
+ * Stream dịch không xong sau ngần này thì coi như treo: hủy và thử lại. Phải dài hơn timeout của SW
+ * (model có reasoning có thể im lặng lâu), để lỗi thật của SW kịp báo về trước.
+ */
+const TRANSLATE_STALL_MS = CHAT_TIMEOUT_MS + 10_000
 const MAX_TRANSLATE_ATTEMPTS = 2
-const CONTEXT_CUES = 4
+export const CONTEXT_CUES = 10
+/** Số câu gốc phía sau lô gửi kèm, để câu bị Whisper cắt ở cuối lô không bị dịch cụt. */
+export const AFTER_CUES = 6
 /** Chỉ dịch trong cửa sổ chạy trước (cộng một đoạn dư), để không đốt quota dịch cả video. */
 const TRANSLATE_AHEAD_SEC = SCHED_DEFAULTS.lookaheadSec + 5 * SCHED_DEFAULTS.chunkFrags
 
@@ -260,6 +266,8 @@ export class Session {
       key: this.key,
       cues: cues.map((c) => ({ id: c.id, zh: c.zh })),
       context: this.store.contextBefore(cues[0].start, CONTEXT_CUES),
+      after: this.store.zhAfter(cues[cues.length - 1].start, AFTER_CUES),
+      title: this.info.title,
     }
     this.deps.sw
       .translate(

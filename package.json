@@ -8,7 +8,8 @@
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "lab": "vite --config lab/vite.config.ts"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^3.0.0",

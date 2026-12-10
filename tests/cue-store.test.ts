@@ -20,6 +20,8 @@ describe('CueStore', () => {
     expect(s.missingVi(0, 10, 2)).toEqual([])
     expect(s.missingVi(0, 10, 2.5).map((c) => c.id)).toEqual(['200'])
     expect(s.contextBefore(3, 4)).toEqual([{ zh: 'a', vi: 'A' }])
+    expect(s.zhAfter(0, 5)).toEqual(['b'])
+    expect(s.zhAfter(2, 5)).toEqual([])
     expect(s.size()).toBe(2)
     s.clear()
     expect(s.size()).toBe(0)

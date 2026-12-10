@@ -3,6 +3,8 @@ import { loadSettings } from '../shared/settings'
 import { openCache } from './cache'
 import { createHandlers, type Handlers } from './handlers'
 
+const KEEPALIVE_MS = 20_000
+
 let handlersP: Promise<Handlers> | null = null
 
 function handlers(): Promise<Handlers> {
@@ -23,6 +25,8 @@ chrome.runtime.onMessage.addListener((msg: SwRequest, _sender, sendResponse) => 
         return h.loadCache(msg.key)
       case 'stt':
         return h.stt(msg)
+      case 'clearVideo':
+        return h.clearVideo(msg.key)
       case 'testStyle':
         try {
           return { vi: await h.testStyle(msg.styleText, msg.glossary) }
@@ -46,13 +50,20 @@ chrome.runtime.onConnect.addListener((port) => {
   })
   port.onMessage.addListener(async (req: TranslateReq) => {
     const h = await handlers()
-    await h.translate(
-      req,
-      (m: TranslateMsg) => {
-        if (alive) port.postMessage(m)
-      },
-      ac.signal,
-    )
+    // Chrome tắt SW sau 30s không có sự kiện hay lời gọi API extension. Model có reasoning có thể nghĩ lâu
+    // hơn thế mà không trả dòng nào, nên gọi một API rẻ để giữ SW sống trong lúc chờ.
+    const keepAlive = setInterval(() => void chrome.runtime.getPlatformInfo(), KEEPALIVE_MS)
+    try {
+      await h.translate(
+        req,
+        (m: TranslateMsg) => {
+          if (alive) port.postMessage(m)
+        },
+        ac.signal,
+      )
+    } finally {
+      clearInterval(keepAlive)
+    }
   })
 })
 

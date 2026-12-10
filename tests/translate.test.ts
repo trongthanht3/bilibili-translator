@@ -5,10 +5,10 @@ import { NumberedLineParser, SYSTEM_PROMPT, buildTranslateBody, parseSse } from 
 
 describe('buildTranslateBody', () => {
   it('adds style, glossary, context and numbered lines', () => {
-    const b: any = buildTranslateBody('qwen/qwen3.8-27b', [{ zh: '你好' }, { zh: '再见' }], [{ zh: '早', vi: 'Chào buổi sáng' }], {
+    const b: any = buildTranslateBody('qwen/qwen3.8-27b', [{ zh: '你好' }, { zh: '再见' }], { context: [{ zh: '早', vi: 'Chào buổi sáng' }] }, {
       styleText: 'Trẻ trung',
       glossary: 'UP主 = UP chủ',
-    })
+    }, { reasoning_effort: 'none' })
     expect(b.reasoning_effort).toBe('none')
     expect(b.stream).toBe(true)
     expect(b.model).toBe('qwen/qwen3.8-27b')
@@ -20,10 +20,27 @@ describe('buildTranslateBody', () => {
   })
 
   it('omits empty style, glossary and context', () => {
-    const b: any = buildTranslateBody('openai/gpt-oss-20b', [{ zh: 'a' }], [], { styleText: '', glossary: '' })
+    const b: any = buildTranslateBody('openai/gpt-oss-20b', [{ zh: 'a' }], { context: [] }, { styleText: '', glossary: '' })
     expect(b.messages[0].content).toBe(SYSTEM_PROMPT)
     expect(b.messages[1].content).toBe('Dịch:\n1|a')
-    expect(b.reasoning_effort).toBe('low')
+    expect('reasoning_effort' in b).toBe(false)
+  })
+})
+
+describe('buildTranslateBody context padding', () => {
+  it('adds the title and lines before, and numbers the lines after on so translations cannot shift', () => {
+    const b: any = buildTranslateBody(
+      'm',
+      [{ zh: '乙' }],
+      { title: '威龙的女儿', context: [{ zh: '甲', vi: 'A' }], after: ['丙', '丁'] },
+      { styleText: '', glossary: '' },
+    )
+    const u: string = b.messages[1].content
+    expect(u).toContain('Video: 威龙的女儿')
+    expect(u).toContain('甲 → A')
+    expect(u).toContain('Chỉ dịch dòng 1–1. Dòng 2–3 là câu ngay sau')
+    expect(u.indexOf('Video:')).toBeLessThan(u.indexOf('甲 → A'))
+    expect(u.endsWith('Dịch:\n1|乙\n2|丙\n3|丁')).toBe(true)
   })
 })
 

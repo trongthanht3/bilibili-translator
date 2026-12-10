@@ -49,6 +49,20 @@ export async function* streamChat(opts: {
   for (const d of parseSse('\n', carry)) yield d
 }
 
+/** GET {baseUrl}/models (chuẩn OpenAI): danh sách id model, đã sắp xếp. */
+export async function listModels(opts: { fetchImpl: typeof fetch; baseUrl: string; apiKey: string }): Promise<string[]> {
+  const r = await opts.fetchImpl(`${opts.baseUrl}/models`, {
+    headers: opts.apiKey ? { Authorization: `Bearer ${opts.apiKey}` } : {},
+    signal: AbortSignal.timeout(15_000),
+  })
+  await ensureOk(r)
+  const j = await r.json()
+  return [...new Set<string>((j.data ?? []).map((m: { id?: string }) => m.id).filter(Boolean))].sort()
+}
+
+/** ponytail: đoán theo tên vì /models chuẩn OpenAI không ghi loại model; sai thì người dùng vẫn gõ tay được. */
+export const isSttModel = (id: string) => /whisper|transcri|speech-to|asr/i.test(id)
+
 export async function transcribe(opts: {
   fetchImpl: typeof fetch
   baseUrl: string

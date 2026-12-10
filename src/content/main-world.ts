@@ -85,7 +85,7 @@ function toTrack(a: any): AudioTrack {
   }
 }
 
-function lowestAudio(dash: any): AudioTrack {
+export function lowestAudio(dash: any): AudioTrack {
   const list = [...(dash?.audio ?? [])].sort((x: any, y: any) => x.bandwidth - y.bandwidth)
   if (!list.length) throw new Error('video không có luồng âm thanh DASH')
   return toTrack(list[0])

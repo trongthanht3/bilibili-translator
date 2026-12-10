@@ -16,6 +16,9 @@
       input[type=text], input[type=password], input[type=number], select, textarea {
         width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: transparent; }
       textarea { min-height: 70px; resize: vertical; }
+      details { margin-top: 12px; }
+      summary { cursor: pointer; color: var(--muted); }
+      a { color: var(--accent); }
       .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
       .inline { display: flex; gap: 8px; }
       .inline input { flex: 1; }
@@ -41,16 +44,29 @@
         <div class="hint">Lấy miễn phí tại console.groq.com. Key chỉ lưu trong trình duyệt này.</div>
         <label for="baseUrl">Base URL (chuẩn OpenAI)</label>
         <input type="text" id="baseUrl" spellcheck="false" />
+        <details id="ownConn">
+          <summary>Kết nối riêng cho dịch / nghe (tùy chọn)</summary>
+          <div class="grid">
+            <div><label for="trBaseUrl">Dịch: Base URL</label><input type="text" id="trBaseUrl" spellcheck="false" placeholder="Trống = dùng ở trên" /></div>
+            <div><label for="trApiKey">Dịch: API key</label><input type="password" id="trApiKey" autocomplete="off" spellcheck="false" placeholder="Trống = dùng ở trên" /></div>
+            <div><label for="sttBaseUrl">Nghe: Base URL</label><input type="text" id="sttBaseUrl" spellcheck="false" placeholder="Trống = dùng ở trên" /></div>
+            <div><label for="sttApiKey">Nghe: API key</label><input type="password" id="sttApiKey" autocomplete="off" spellcheck="false" placeholder="Trống = dùng ở trên" /></div>
+          </div>
+          <div class="hint">Ví dụ nghe bằng Whisper của Groq, dịch bằng LLM khác. Có Base URL riêng thì phải nhập key riêng: key ở trên không bao giờ bị gửi sang đó.</div>
+        </details>
       </section>
 
       <section>
         <h2>Model</h2>
         <div class="grid">
-          <div><label for="tr0">Dịch: chính</label><input type="text" id="tr0" spellcheck="false" /></div>
-          <div><label for="tr1">Dịch: dự phòng</label><input type="text" id="tr1" spellcheck="false" /></div>
-          <div><label for="stt0">Nghe: chính</label><input type="text" id="stt0" spellcheck="false" /></div>
-          <div><label for="stt1">Nghe: dự phòng</label><input type="text" id="stt1" spellcheck="false" /></div>
+          <div><label for="tr0">Dịch (LLM): chính</label><input type="text" id="tr0" list="trList" spellcheck="false" /></div>
+          <div><label for="tr1">Dịch (LLM): dự phòng</label><input type="text" id="tr1" list="trList" spellcheck="false" /></div>
+          <div><label for="stt0">Nghe (speech-to-text): chính</label><input type="text" id="stt0" list="sttList" spellcheck="false" /></div>
+          <div><label for="stt1">Nghe (speech-to-text): dự phòng</label><input type="text" id="stt1" list="sttList" spellcheck="false" /></div>
         </div>
+        <datalist id="trList"></datalist>
+        <datalist id="sttList"></datalist>
+        <div class="hint"><span id="modelStatus"></span> <a id="reloadModels" href="#">Tải lại</a></div>
         <label for="languageMode">Ngôn ngữ nói</label>
         <select id="languageMode">
           <option value="zh">Tiếng Phổ thông</option>
@@ -76,7 +92,7 @@
           <button id="addProfile">+ Thêm</button>
           <button id="deleteProfile">Xóa</button>
         </div>
-        <div class="hint">Mỗi video dùng profile mặc định, hoặc profile bạn chọn riêng trong popup (bấm icon extension).</div>
+        <div class="hint">Mỗi video dùng profile mặc định, hoặc profile bạn chọn riêng trong popup (bấm icon extension). Popup cũng sửa được hướng dẫn văn phong và tạo profile mới.</div>
         <label for="profileName">Tên profile</label>
         <input type="text" id="profileName" />
         <label for="profileText">Hướng dẫn văn phong</label>

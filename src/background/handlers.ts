@@ -2,7 +2,7 @@ import { HttpError, ModelPool, QuotaError, withModelPool } from '../core/model-p
 import { segmentsToCues } from '../core/segments'
 import { NumberedLineParser, buildTranslateBody } from '../core/translate'
 import type { CacheResult, SttResult, TranslateMsg, TranslateReq } from '../shared/messages'
-import { HALLUCINATION_PATTERNS, promptHash, withVideoStyle, type StyleInput } from '../shared/settings'
+import { HALLUCINATION_PATTERNS, endpointFor, promptHash, reasoningLadder, withVideoStyle, type StyleInput } from '../shared/settings'
 import type { ChunkPlan, PublicSettings, Settings } from '../shared/types'
 import type { VideoCache } from './cache'
 import { streamChat, transcribe } from './groq'
@@ -39,38 +39,62 @@ export function createHandlers(deps: HandlerDeps) {
   const now = deps.now ?? (() => Date.now())
   const sttPool = poolCache(now)
   const trPool = poolCache(now)
+  /** Mức reasoning thấp nhất mà từng (baseUrl, model) chấp nhận; nhớ trong lúc SW còn sống. */
+  const reasoningLevel = new Map<string, number>()
 
   async function translateLines(
     s: Settings & StyleInput,
     zh: string[],
-    context: { zh: string; vi: string }[],
+    ctx: Pick<TranslateReq, 'context' | 'after' | 'title'>,
     onLine: (n: number, text: string) => void,
     signal?: AbortSignal,
   ): Promise<void> {
+    const ep = endpointFor(s, 'translate')
+    const ladder = reasoningLadder(ep.baseUrl)
     await withModelPool(trPool(s.translateModels), async (model) => {
-      const parser = new NumberedLineParser(zh.length)
-      const body = buildTranslateBody(
-        model,
-        zh.map((z) => ({ zh: z })),
-        context,
-        s,
-      )
-      for await (const d of streamChat({ fetchImpl: deps.fetchImpl, baseUrl: s.baseUrl, apiKey: s.apiKey, body, signal })) {
-        for (const l of parser.push(d)) onLine(l.n, l.text)
+      const k = `${ep.baseUrl}|${model}`
+      for (let lv = reasoningLevel.get(k) ?? 0; ; lv++) {
+        const parser = new NumberedLineParser(zh.length)
+        const body = buildTranslateBody(
+          model,
+          zh.map((z) => ({ zh: z })),
+          ctx,
+          s,
+          ladder[lv],
+        )
+        try {
+          // 400/422 đến từ ensureOk, trước khi có dòng nào được stream, nên thử lại không bị trùng dòng.
+          for await (const d of streamChat({ fetchImpl: deps.fetchImpl, ...ep, body, signal })) {
+            for (const l of parser.push(d)) onLine(l.n, l.text)
+          }
+        } catch (e) {
+          const rejected = e instanceof HttpError && (e.status === 400 || e.status === 422)
+          if (!rejected || lv + 1 >= ladder.length) throw e
+          console.info('[BLT] model không nhận mức reasoning này, thử mức kế', model, JSON.stringify(ladder[lv]), e.message)
+          continue
+        }
+        reasoningLevel.set(k, lv)
+        for (const l of parser.end()) onLine(l.n, l.text)
+        return
       }
-      for (const l of parser.end()) onLine(l.n, l.text)
     })
   }
 
   return {
     async getSettings(): Promise<PublicSettings> {
-      const { apiKey: _omit, ...pub } = await deps.getSettings()
+      const { apiKey: _k, translateApiKey: _tk, sttApiKey: _sk, ...pub } = await deps.getSettings()
       return pub
     },
 
     async loadCache(key: string): Promise<CacheResult> {
       const s = withVideoStyle(await deps.getSettings(), bvidOf(key))
       return deps.cache.load(key, promptHash(s))
+    },
+
+    /** Bỏ bản dịch đã lưu của video theo văn phong hiện tại để dịch lại (model/văn phong mới). */
+    async clearVideo(key: string): Promise<void> {
+      const s = withVideoStyle(await deps.getSettings(), bvidOf(key))
+      await deps.cache.clearVideo(key, promptHash(s))
     },
 
     async stt(req: { key: string; plan: ChunkPlan; offset: number; audioB64: string }): Promise<SttResult> {
@@ -80,8 +104,7 @@ export function createHandlers(deps: HandlerDeps) {
         const segs = await withModelPool(sttPool(s.sttModels), (model) =>
           transcribe({
             fetchImpl: deps.fetchImpl,
-            baseUrl: s.baseUrl,
-            apiKey: s.apiKey,
+            ...endpointFor(s, 'stt'),
             model,
             audio,
             language: s.languageMode === 'zh' ? 'zh' : null,
@@ -108,7 +131,7 @@ export function createHandlers(deps: HandlerDeps) {
         await translateLines(
           s,
           req.cues.map((c) => c.zh),
-          req.context,
+          req,
           (n, text) => {
             const id = req.cues[n - 1].id
             if (map[id] !== undefined) return
@@ -129,7 +152,7 @@ export function createHandlers(deps: HandlerDeps) {
     async testStyle(styleText: string, glossary: string): Promise<string> {
       const s = { ...(await deps.getSettings()), styleText, glossary }
       let out = ''
-      await translateLines(s, [STYLE_SAMPLE], [], (_n, text) => (out = text))
+      await translateLines(s, [STYLE_SAMPLE], { context: [] }, (_n, text) => (out = text))
       if (!out) throw new HttpError(0, 'Model không trả về bản dịch', null)
       return out
     },

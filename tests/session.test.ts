@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Session, type SessionDeps } from '../src/content/session'
+import { CHAT_TIMEOUT_MS } from '../src/background/groq'
+import { AFTER_CUES, CONTEXT_CUES, Session, TRANSLATE_BATCH, type SessionDeps } from '../src/content/session'
 import { DEFAULT_SETTINGS } from '../src/shared/settings'
-import type { SttResult } from '../src/shared/messages'
+import type { SttResult, TranslateReq } from '../src/shared/messages'
 import type { Cue, Fragment, PublicSettings } from '../src/shared/types'
 
 const { apiKey: _k, ...pub } = DEFAULT_SETTINGS
@@ -185,14 +186,37 @@ describe('Session', () => {
     expect(signal.aborted).toBe(true)
   })
 
+  it('waits longer than the service worker\'s own timeout before calling a stream stalled (slow reasoning models)', async () => {
+    const { s, deps, play } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
+    deps.sw.translate.mockImplementation(() => new Promise(() => {}))
+    await s.start()
+    await play(CHAT_TIMEOUT_MS / 1000 + 1)
+    expect(deps.sw.translate).toHaveBeenCalledTimes(1)
+    expect((deps.sw.translate.mock.calls[0][2] as AbortSignal).aborted).toBe(false)
+  }, 30000)
+
   it('gives up on a stalled translation stream and retries (final review I4)', async () => {
     const { s, deps, play } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
     deps.sw.translate.mockImplementation(() => new Promise(() => {}))
     await s.start()
-    await play(40)
+    await play(CHAT_TIMEOUT_MS / 1000 + 20)
     expect(deps.sw.translate.mock.calls.length).toBeGreaterThanOrEqual(2)
     expect((deps.sw.translate.mock.calls[0][2] as AbortSignal).aborted).toBe(true)
   }, 30000)
+
+  it('pads each batch with the title, earlier translations and the lines that follow', async () => {
+    const sub = Array.from({ length: 60 }, (_, i) => ({ id: String(i), start: i, end: i + 1, zh: `zh${i}` }))
+    const { s, deps, play } = mkDeps({ sub })
+    await s.start()
+    await play(3)
+    const [first, second] = deps.sw.translate.mock.calls.map((c) => c[0] as unknown as TranslateReq)
+    expect(first.title).toBe('t')
+    expect(first.cues).toHaveLength(TRANSLATE_BATCH)
+    expect(first.context).toEqual([])
+    expect(first.after).toEqual(sub.slice(TRANSLATE_BATCH, TRANSLATE_BATCH + AFTER_CUES).map((c) => c.zh))
+    expect(second.context).toHaveLength(CONTEXT_CUES)
+    expect(second.context.at(-1)).toEqual({ zh: `zh${TRANSLATE_BATCH - 1}`, vi: `vi-${TRANSLATE_BATCH - 1}` })
+  })
 
   it('does nothing when disabled for this video', async () => {
     const { s, deps, play } = mkDeps({ settings: { disabledVideos: ['BV1'] } })

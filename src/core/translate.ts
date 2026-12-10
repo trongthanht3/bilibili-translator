@@ -1,4 +1,5 @@
-import { reasoningParams, type StyleInput } from '../shared/settings'
+import type { TranslateReq } from '../shared/messages'
+import type { StyleInput } from '../shared/settings'
 
 export const SYSTEM_PROMPT =
   'Bạn dịch phụ đề video Bilibili sang tiếng Việt. Mỗi dòng đầu vào có dạng `số|câu gốc`. Trả về mỗi dòng một bản dịch dạng `số|bản dịch`, giữ nguyên số và thứ tự, không thêm giải thích hay dòng nào khác. Câu gốc là kết quả nhận dạng giọng nói tự động nên có thể sai chữ đồng âm và thiếu dấu câu: dịch theo nghĩa hợp ngữ cảnh. Bản dịch ngắn gọn, dễ đọc trên phụ đề.'
@@ -6,22 +7,32 @@ export const SYSTEM_PROMPT =
 export function buildTranslateBody(
   model: string,
   items: { zh: string }[],
-  context: { zh: string; vi: string }[],
+  ctx: Pick<TranslateReq, 'context' | 'after' | 'title'>,
   s: StyleInput,
+  /** Tham số reasoning (xem reasoningLadder). */
+  reasoning: Record<string, unknown> = {},
 ): object {
   let system = SYSTEM_PROMPT
   if (s.styleText.trim()) system += `\n\nVăn phong: ${s.styleText.trim()}`
   if (s.glossary.trim()) system += `\n\nThuật ngữ bắt buộc (gốc = dịch):\n${s.glossary.trim()}`
 
   let user = ''
-  if (context.length) user += `Ngữ cảnh trước đó, không dịch lại:\n${context.map((c) => `${c.zh} → ${c.vi}`).join('\n')}\n\n`
-  user += `Dịch:\n${items.map((it, i) => `${i + 1}|${it.zh.replace(/\n/g, ' ')}`).join('\n')}`
+  if (ctx.title?.trim()) user += `Video: ${ctx.title.trim()}\n\n`
+  if (ctx.context.length) user += `Ngữ cảnh trước đó, không dịch lại:\n${ctx.context.map((c) => `${c.zh} → ${c.vi}`).join('\n')}\n\n`
+  // Câu phía sau được đánh số tiếp theo trong cùng danh sách: bản dịch luôn gắn với số của câu gốc nên không
+  // thể lệch dòng (để riêng một khối không đánh số thì model nhỏ hay dịch nhầm chúng vào các dòng cần dịch).
+  // Model có lỡ dịch cả chúng thì NumberedLineParser cũng bỏ qua số > items.length.
+  const n = items.length
+  const after = ctx.after ?? []
+  if (after.length) user += `Chỉ dịch dòng 1–${n}. Dòng ${n + 1}–${n + after.length} là câu ngay sau, chỉ để hiểu ngữ cảnh, không dịch.\n\n`
+  const lines = [...items.map((it) => it.zh), ...after].map((zh, i) => `${i + 1}|${zh.replace(/\n/g, ' ')}`)
+  user += `Dịch:\n${lines.join('\n')}`
 
   return {
     model,
     stream: true,
     temperature: 0.3,
-    ...reasoningParams(model),
+    ...reasoning,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },

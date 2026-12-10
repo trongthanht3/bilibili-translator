@@ -49,6 +49,11 @@ export interface Settings {
   enabled: boolean
   apiKey: string
   baseUrl: string
+  /** Kết nối riêng cho dịch (LLM) và nghe (STT). Trống = dùng apiKey/baseUrl chung. Xem endpointFor. */
+  translateBaseUrl: string
+  translateApiKey: string
+  sttBaseUrl: string
+  sttApiKey: string
   sttModels: string[]
   translateModels: string[]
   languageMode: 'zh' | 'auto'
@@ -69,4 +74,4 @@ export interface StyleProfile {
   glossary: string
 }
 
-export type PublicSettings = Omit<Settings, 'apiKey'>
+export type PublicSettings = Omit<Settings, 'apiKey' | 'translateApiKey' | 'sttApiKey'>

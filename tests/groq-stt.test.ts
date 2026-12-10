@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { transcribe } from '../src/background/groq'
+import { isSttModel, listModels, transcribe } from '../src/background/groq'
 import { HttpError } from '../src/core/model-pool'
 
 function capture(response: Response) {
@@ -47,5 +47,21 @@ describe('transcribe', () => {
     const err = await transcribe({ fetchImpl, baseUrl: 'https://x/v1', apiKey: 'k', model: 'm', audio: new Uint8Array([1]), language: 'zh' }).catch((e) => e)
     expect(err).toBeInstanceOf(HttpError)
     expect(err).toMatchObject({ status: 429, retryAfterSec: 120 })
+  })
+})
+
+describe('listModels', () => {
+  it('returns sorted unique ids and sends the key', async () => {
+    const { calls, fetchImpl } = capture(new Response(JSON.stringify({ data: [{ id: 'b' }, { id: 'a' }, { id: 'b' }, {}] })))
+    expect(await listModels({ fetchImpl, baseUrl: 'https://x/v1', apiKey: 'k' })).toEqual(['a', 'b'])
+    expect(calls[0].url).toBe('https://x/v1/models')
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer k')
+  })
+  it('throws HttpError on a bad key', async () => {
+    const { fetchImpl } = capture(new Response('{}', { status: 401 }))
+    await expect(listModels({ fetchImpl, baseUrl: 'https://x/v1', apiKey: 'bad' })).rejects.toBeInstanceOf(HttpError)
+  })
+  it('tells speech models from chat models by name', () => {
+    expect(['whisper-large-v3', 'gpt-4o-mini-transcribe', 'qwen/qwen3-32b', 'openai/gpt-oss-20b'].map(isSttModel)).toEqual([true, true, false, false])
   })
 })

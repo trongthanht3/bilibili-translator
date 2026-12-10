@@ -6,6 +6,8 @@ export interface VideoCache {
   load(key: string, promptHash: string): Promise<{ cues: Cue[]; covered: [number, number][]; translations: Record<string, string> }>
   addTranscript(key: string, cues: Cue[], range: [number, number]): Promise<void>
   addTranslations(key: string, promptHash: string, map: Record<string, string>): Promise<void>
+  /** Xóa transcript và bản dịch của văn phong hiện tại (nút ↻ Dịch lại: nghe và dịch lại từ đầu). */
+  clearVideo(key: string, promptHash: string): Promise<void>
   prune(maxVideos: number): Promise<void>
 }
 
@@ -81,6 +83,11 @@ export async function openCache(dbName = 'blt-cache', now: () => number = () => 
       const rec = (await tx.objectStore(T).get(key)) as TranscriptRec | undefined
       await tx.objectStore(T).put(rec ? { ...rec, lastAccess: now() } : { cues: [], covered: [], lastAccess: now() }, key)
       await tx.done
+    },
+
+    async clearVideo(key, promptHash) {
+      await db.delete(T, key)
+      await db.delete(V, `${key}|${promptHash}`)
     },
 
     async prune(maxVideos) {

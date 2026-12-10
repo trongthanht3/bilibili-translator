@@ -56,6 +56,25 @@ describe('Overlay', () => {
     expect(playerClicks).toBe(0)
   })
 
+  it('has a language picker that reports the choice and keeps keys away from the player', () => {
+    document.body.innerHTML = '<div class="bpx-player-container"><video></video></div>'
+    const host = findPlayerHost(document)!
+    const picked: string[] = []
+    let playerKeys = 0
+    host.addEventListener('keydown', () => playerKeys++)
+    const ov = new Overlay(host, undefined, (l) => picked.push(l))
+    const sel = host.querySelector('.blt-root')!.shadowRoot!.querySelector<HTMLSelectElement>('.lang')!
+    ov.setLanguage('Tiếng Việt')
+    expect(sel.value).toBe('Tiếng Việt')
+    ov.setLanguage('Italiano') // tên tự gõ trong Cài đặt: thêm vào danh sách
+    expect(sel.value).toBe('Italiano')
+    sel.value = 'English'
+    sel.dispatchEvent(new Event('change'))
+    expect(picked).toEqual(['English'])
+    sel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }))
+    expect(playerKeys).toBe(0)
+  })
+
   it('removes itself on destroy', () => {
     const { host, ov } = setup()
     ov.destroy()

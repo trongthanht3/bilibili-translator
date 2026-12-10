@@ -60,6 +60,8 @@ The extension has no server of its own. It calls the AI provider directly with y
 
 ## 3. Choose a setup
 
+<img src="images/options.png" alt="Settings page" width="560">
+
 Every setting saves automatically. On the settings page:
 
 - **Kết nối** (Connection) is the shared connection.
@@ -126,7 +128,11 @@ Open any `bilibili.com/video/BV...` page. Paths with a locale such as `/en/video
 - A line that is not translated yet shows the original Chinese for a moment, then switches to the translation.
 - The extension never pauses the video. It starts working only when the tab is visible and the video has actually played for about 2 seconds, so background tabs use no quota.
 
-**Status line** in the top-right corner of the player:
+![Translated subtitles on a Bilibili video](images/player-en.png)
+
+The top-right corner of the player has three things: the status line, the **↻ Dịch lại** (Re-translate) button (see [section 6](#6-re-translate-a-video)) and the **language picker**. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
+
+**Status line**:
 
 | Status | Meaning |
 |---|---|
@@ -139,6 +145,9 @@ Open any `bilibili.com/video/BV...` page. Paths with a locale such as `/en/video
 | `Lỗi: Kiểm tra API key hoặc model (HTTP …)` | Error: wrong or expired key, or the model name does not exist |
 
 **Popup** (click the extension icon):
+
+<img src="images/popup.png" alt="Extension popup" width="300">
+
 
 - **Bật dịch** (Enable translation): turn the whole extension on or off.
 - **Tắt cho video này** (Off for this video): disable it on the current video only.

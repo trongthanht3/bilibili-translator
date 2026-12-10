@@ -1,3 +1,4 @@
+import { TARGET_LANGUAGES } from '../shared/settings'
 import type { Cue, DisplayMode } from '../shared/types'
 
 export function findPlayerHost(doc: Document): HTMLElement | null {
@@ -18,23 +19,33 @@ const CSS = `
 .vi { font-weight: 600; }
 .zh { opacity: .9; margin-top: 2px; }
 .bar { position: absolute; top: 8px; right: 10px; display: flex; gap: 6px; align-items: center; z-index: 31; }
-.status, .redo { font: 12px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 10px; }
+.status, .redo, .lang { font: 12px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 10px; }
 .status { pointer-events: none; }
-.redo { pointer-events: auto; border: 0; cursor: pointer; opacity: .45; transition: opacity .15s; }
-.redo:hover, .redo:focus-visible { opacity: 1; }
+.redo, .lang { pointer-events: auto; border: 0; cursor: pointer; opacity: .45; transition: opacity .15s; }
+.redo:hover, .redo:focus-visible, .lang:hover, .lang:focus-visible { opacity: 1; }
+.lang option { color: #111; background: #fff; }
 `
+
+/** Không để thao tác trên nút/ô chọn lọt xuống player: Bilibili bấm vào player là dừng/phát, phím mũi tên là tua. */
+function shield(el: HTMLElement): void {
+  for (const ev of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'keydown', 'keyup', 'wheel']) el.addEventListener(ev, (e) => e.stopPropagation())
+}
+
+const option = (name: string) => Object.assign(document.createElement('option'), { value: name, textContent: name })
 
 export class Overlay {
   private root: HTMLDivElement
   private vi: HTMLDivElement
   private zh: HTMLDivElement
   private status: HTMLDivElement
+  private lang: HTMLSelectElement | null = null
   private last = ''
 
-  /** onRetranslate: bấm nút "Dịch lại" trên player. */
+  /** onRetranslate: bấm nút "Dịch lại" trên player. onLanguage: chọn ngôn ngữ đích trên player. */
   constructor(
     private host: HTMLElement,
     onRetranslate?: () => void,
+    onLanguage?: (name: string) => void,
   ) {
     this.root = document.createElement('div')
     this.root.className = 'blt-root'
@@ -61,10 +72,19 @@ export class Overlay {
       redo.className = 'redo'
       redo.textContent = '↻ Dịch lại'
       redo.title = 'Bỏ phụ đề đã lưu của video này, nghe và dịch lại bằng model, văn phong hiện tại'
-      // Không để click lọt xuống player (Bilibili bấm vào player là dừng/phát).
-      for (const ev of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick']) redo.addEventListener(ev, (e) => e.stopPropagation())
+      shield(redo)
       redo.addEventListener('click', () => onRetranslate())
       bar.append(redo)
+    }
+    if (onLanguage) {
+      const sel = document.createElement('select')
+      sel.className = 'lang'
+      sel.title = 'Ngôn ngữ phụ đề (subtitle language)'
+      sel.append(...TARGET_LANGUAGES.map((l) => option(l.name)))
+      shield(sel)
+      sel.addEventListener('change', () => onLanguage(sel.value))
+      this.lang = sel
+      bar.append(sel)
     }
     shadow.append(style, wrap, bar)
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
@@ -83,6 +103,14 @@ export class Overlay {
     this.zh.textContent = sub
     this.zh.style.fontSize = `${Math.round(fontSize * 0.7)}px`
     this.zh.style.display = sub ? '' : 'none'
+  }
+
+  /** Ngôn ngữ đang dùng; tên tự gõ trong Cài đặt (không có trong danh sách) được thêm vào để vẫn hiện đúng. */
+  setLanguage(name: string): void {
+    const sel = this.lang
+    if (!sel) return
+    if (![...sel.options].some((o) => o.value === name)) sel.append(option(name))
+    sel.value = name
   }
 
   setStatus(text: string | null): void {

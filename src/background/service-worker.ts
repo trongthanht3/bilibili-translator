@@ -1,5 +1,5 @@
 import { TRANSLATE_PORT, type SwRequest, type TranslateMsg, type TranslateReq } from '../shared/messages'
-import { loadSettings } from '../shared/settings'
+import { DEFAULT_TARGET_LANG, loadSettings, saveSettings } from '../shared/settings'
 import { openCache } from './cache'
 import { createHandlers, type Handlers } from './handlers'
 
@@ -27,6 +27,9 @@ chrome.runtime.onMessage.addListener((msg: SwRequest, _sender, sendResponse) => 
         return h.stt(msg)
       case 'clearVideo':
         return h.clearVideo(msg.key)
+      case 'setTargetLang':
+        // Chọn từ player. Chặn giá trị lạ: chuỗi, tối đa 40 ký tự.
+        return saveSettings({ targetLang: String(msg.lang ?? '').trim().slice(0, 40) || DEFAULT_TARGET_LANG })
       case 'testStyle':
         try {
           return { vi: await h.testStyle(msg.styleText, msg.glossary) }

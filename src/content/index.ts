@@ -77,7 +77,13 @@ async function switchTo(video: VideoInfo | null) {
   if (!video) return
   const host = await waitForHost(gen)
   if (!host || gen !== generation) return
-  overlay = new Overlay(host, () => void retranslate(video))
+  const ov = new Overlay(
+    host,
+    () => void retranslate(video),
+    (lang) => void send({ type: 'setTargetLang', lang }),
+  )
+  overlay = ov
+  void send<PublicSettings>({ type: 'getSettings' }).then((s) => ov.setLanguage(s.targetLang), () => {})
   session = new Session(video, {
     main,
     sw,

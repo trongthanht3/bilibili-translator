@@ -7,6 +7,8 @@ Extension Chrome/Edge hiện phụ đề đã dịch ngay trên video bilibili.c
 - Video có sub của Bilibili (sub CC hoặc sub AI, sub AI cần đăng nhập): dịch luôn sub đó, không phải nghe.
 - Video không có sub: tự tải trước phần âm thanh, đưa qua Whisper (Groq) để ra chữ, rồi LLM dịch. Extension luôn xử lý trước khoảng 90 giây so với chỗ đang xem, nên phụ đề khớp lời mà không bị trễ.
 
+![Phụ đề đã dịch trên video Bilibili, góc trên phải là trạng thái, nút Dịch lại và ô chọn ngôn ngữ](docs/images/player-en.png)
+
 **Hướng dẫn chi tiết cho người dùng** (cài đặt, lấy key, cấu hình khuyên dùng, xử lý sự cố, chi phí): [Tiếng Việt](docs/huong-dan.md) · [English](docs/guide.md).
 
 ## Cài đặt
@@ -19,6 +21,8 @@ Extension Chrome/Edge hiện phụ đề đã dịch ngay trên video bilibili.c
 Sửa code xong thì chạy lại `npm run build`, rồi bấm nút ↻ của extension trong trang extensions.
 
 ## Dùng
+
+<img src="docs/images/popup.png" alt="Popup của extension" width="300"> <img src="docs/images/options.png" alt="Trang Cài đặt" width="420">
 
 - **Popup** (bấm icon extension): bật/tắt toàn bộ, tắt riêng cho video đang xem, chọn **profile văn phong cho video này** (ở trang khác: chọn profile mặc định), và sửa luôn hướng dẫn văn phong: **Lưu** sửa profile đang chọn, **Lưu thành profile mới** tạo profile tùy chỉnh từ nội dung bạn gõ và dùng nó cho video này.
 - **Cài đặt**:
@@ -33,6 +37,7 @@ Sửa code xong thì chạy lại `npm run build`, rồi bấm nút ↻ của ex
   - **Profile văn phong**: mỗi profile có tên, hướng dẫn văn phong và **bảng thuật ngữ** (`UP主 = UP chủ`). Có sẵn Tự nhiên / Trẻ trung / Trang trọng / Game, thêm được profile mới, chọn một profile làm **mặc định** (★). Nút **Thử văn phong** để xem trước.
 - Dịch có ngữ cảnh: mỗi lô khoảng 40 câu gửi kèm tiêu đề video, 10 câu đã dịch ngay trước và 6 câu gốc ngay sau (đánh số nối tiếp, chỉ để hiểu ý, không dịch), nên câu bị cắt ở cuối lô vẫn dịch trọn ý và xưng hô giữ nhất quán.
 - Whisper hay gộp nhiều câu vào một đoạn dài 10–30 giây. Extension tách các đoạn đó thành từng dòng ngắn khoảng 16 chữ: ưu tiên ngắt ở dấu câu, khoảng trắng và trợ từ cuối câu (啊, 吧, 了…), chỉ cắt ở ranh giới từ, rồi chia mốc thời gian theo số chữ.
+- Góc trên phải của player có **ô chọn ngôn ngữ**: chọn ngôn ngữ khác là video đang xem được dịch lại ngay, và ngôn ngữ đó thành mặc định.
 - Góc trên phải của player có dòng trạng thái nhỏ: `Đang nghe…`, `Đang dịch…`, `Trước 45s`, `Hết quota nghe hôm nay`.
 - Phụ đề đã dịch được lưu lại, nên mở lại video đã xem thì không tốn quota. Đổi văn phong thì extension dịch lại, nhưng không phải nghe lại (đổi về văn phong cũ thì dùng lại bản dịch cũ). Đổi model thì bản dịch cũ vẫn giữ; muốn làm lại video đang xem bằng model và văn phong hiện tại thì bấm nút **↻ Dịch lại** ở góc trên bên phải player (nghe lại và dịch lại).
 

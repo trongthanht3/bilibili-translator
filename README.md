@@ -13,6 +13,8 @@ A Chrome / Edge extension that shows **real-time translated subtitles** on [bili
 
 It runs on the free tier of [Groq](https://console.groq.com) by default, and works with any OpenAI-compatible API.
 
+![Translated subtitles on a Bilibili video, with the status, re-translate button and language picker in the top-right corner](docs/images/player-en.png)
+
 **User guide:** [English](docs/guide.md) · [Tiếng Việt](docs/huong-dan.md). It covers installation, getting API keys, recommended setups, troubleshooting and costs.
 
 > The extension's own UI (popup, settings, status messages) is in Vietnamese. The [English user guide](docs/guide.md) glosses every label.
@@ -90,7 +92,12 @@ Open any video at `bilibili.com/video/…`; locale paths such as `/en/video/…`
 
 The extension never pauses the video. It starts processing only once the tab is visible and the video has actually played for about 2 seconds.
 
+The top-right corner of the player shows the status, a **↻ Dịch lại** (re-translate) button and a **language picker**: choosing another language there re-translates the current video right away and becomes the default.
+
 **Popup** (click the extension icon):
+
+<img src="docs/images/popup.png" alt="Extension popup" width="300">
+
 
 - Turn the extension on or off globally.
 - Turn it off for the current video only.
@@ -100,6 +107,8 @@ The extension never pauses the video. It starts processing only once the tab is 
 ## Configuration
 
 All settings are on the options page (**Settings** in the popup), saved automatically.
+
+<img src="docs/images/options.png" alt="Settings page" width="560">
 
 | Setting | Default | Notes |
 |---|---|---|

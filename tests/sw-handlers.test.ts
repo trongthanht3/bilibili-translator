@@ -101,11 +101,11 @@ describe('per-video profile in the service worker', () => {
     await cache.addTranscript('BV1:7', [{ id: 'x', start: 0, end: 1, zh: '甲' }], [0, 1])
     await cache.addTranscript('BV2:7', [{ id: 'x', start: 0, end: 1, zh: '甲' }], [0, 1])
     await h.translate({ key: 'BV1:7', cues: [{ id: 'x', zh: '甲' }], context: [] }, () => {}, new AbortController().signal)
-    expect(bodies[0].messages[0].content).toContain('Văn phong: Trẻ trung')
+    expect(bodies[0].messages[0].content).toContain('Style: Trẻ trung')
     expect(bodies[0].messages[0].content).toContain('UP主 = UP chủ')
     expect((await h.loadCache('BV1:7')).cues[0].vi).toBe('A')
     await h.translate({ key: 'BV2:7', cues: [{ id: 'x', zh: '甲' }], context: [] }, () => {}, new AbortController().signal)
-    expect(bodies[1].messages[0].content).toContain('Văn phong: mặc định')
+    expect(bodies[1].messages[0].content).toContain('Style: mặc định')
   })
 })
 

@@ -60,6 +60,18 @@ describe('Session', () => {
     expect(deps.overlay.render).toHaveBeenLastCalledWith(expect.objectContaining({ id: '0', vi: 'vi-0' }), 'bilingual', 22)
   })
 
+  it('asks for a Bilibili track in the target language', async () => {
+    const a = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
+    await a.s.start()
+    expect(a.deps.main.getSubtitle).toHaveBeenCalledWith('BV1', 7, 'vi')
+    const b = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }], settings: { targetLang: 'English' } })
+    await b.s.start()
+    expect(b.deps.main.getSubtitle).toHaveBeenCalledWith('BV1', 7, 'en')
+    const c = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }], settings: { targetLang: 'Italiano' } })
+    await c.s.start()
+    expect(c.deps.main.getSubtitle).toHaveBeenCalledWith('BV1', 7, undefined)
+  })
+
   it('reuses cached translations for Bilibili subtitle cues (final review C2)', async () => {
     const { s, deps, play } = mkDeps({
       sub: [{ id: '0', start: 0, end: 2, zh: '你好' }, { id: '200', start: 2, end: 4, zh: '再见' }],

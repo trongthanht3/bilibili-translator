@@ -41,7 +41,7 @@ const main: SessionDeps['main'] = {
   getAudioTrack: (b, c) => callMain<AudioTrack>('getAudioTrack', b, c),
   getFragments: (t) => callMain<{ frags: Fragment[]; init: ArrayBuffer }>('getFragments', t),
   fetchChunk: (t, init, f, from, to) => callMain<ArrayBuffer>('fetchChunk', t, init, f, from, to),
-  getSubtitle: (b, c) => callMain<Cue[] | null>('getSubtitle', b, c),
+  getSubtitle: (b, c, lang) => callMain<Cue[] | null>('getSubtitle', b, c, lang),
 }
 
 const sw: SessionDeps['sw'] = {

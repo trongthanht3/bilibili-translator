@@ -57,6 +57,8 @@ export interface Settings {
   sttModels: string[]
   translateModels: string[]
   languageMode: 'zh' | 'auto'
+  /** Ngôn ngữ đích, tên tự do (gợi ý trong TARGET_LANGUAGES). Trường `vi` của Cue là bản dịch sang ngôn ngữ này. */
+  targetLang: string
   displayMode: DisplayMode
   fontSize: number
   /** Profile văn phong (tên, hướng dẫn văn phong, bảng thuật ngữ). */

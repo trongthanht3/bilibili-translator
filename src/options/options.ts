@@ -1,6 +1,6 @@
 import { isSttModel, listModels } from '../background/groq'
 import type { TestStyleResult } from '../shared/messages'
-import { endpointFor, loadSettings, newProfileId, saveSettings } from '../shared/settings'
+import { DEFAULT_TARGET_LANG, TARGET_LANGUAGES, endpointFor, loadSettings, newProfileId, saveSettings } from '../shared/settings'
 import type { Settings, StyleProfile } from '../shared/types'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -85,6 +85,8 @@ async function main() {
   pair('translateModels', 'tr0', 'tr1')
   pair('sttModels', 'stt0', 'stt1')
   bindText('languageMode', (x) => x.languageMode, (v) => ({ languageMode: v as Settings['languageMode'] }), s)
+  $('langList').replaceChildren(...TARGET_LANGUAGES.map((l) => Object.assign(document.createElement('option'), { value: l.name, label: l.en })))
+  bindText('targetLang', (x) => x.targetLang, (v) => ({ targetLang: v || DEFAULT_TARGET_LANG }), s)
   bindText('displayMode', (x) => x.displayMode, (v) => ({ displayMode: v as Settings['displayMode'] }), s)
   bindText('fontSize', (x) => String(x.fontSize), (v) => ({ fontSize: Math.min(40, Math.max(14, Number(v) || 22)) }), s)
 

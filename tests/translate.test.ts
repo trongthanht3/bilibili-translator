@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { streamChat } from '../src/background/groq'
 import { HttpError } from '../src/core/model-pool'
-import { NumberedLineParser, SYSTEM_PROMPT, buildTranslateBody, parseSse } from '../src/core/translate'
+import { NumberedLineParser, buildTranslateBody, parseSse, systemPrompt } from '../src/core/translate'
 
 describe('buildTranslateBody', () => {
   it('adds style, glossary, context and numbered lines', () => {
@@ -12,17 +12,17 @@ describe('buildTranslateBody', () => {
     expect(b.reasoning_effort).toBe('none')
     expect(b.stream).toBe(true)
     expect(b.model).toBe('qwen/qwen3.8-27b')
-    expect(b.messages[0].content.startsWith(SYSTEM_PROMPT)).toBe(true)
-    expect(b.messages[0].content).toContain('Văn phong: Trẻ trung')
+    expect(b.messages[0].content.startsWith(systemPrompt())).toBe(true)
+    expect(b.messages[0].content).toContain('Style: Trẻ trung')
     expect(b.messages[0].content).toContain('UP主 = UP chủ')
     expect(b.messages[1].content).toContain('早 → Chào buổi sáng')
-    expect(b.messages[1].content.endsWith('Dịch:\n1|你好\n2|再见')).toBe(true)
+    expect(b.messages[1].content.endsWith('Translate lines 1–2 into Vietnamese (Tiếng Việt):\n1|你好\n2|再见')).toBe(true)
   })
 
   it('omits empty style, glossary and context', () => {
     const b: any = buildTranslateBody('openai/gpt-oss-20b', [{ zh: 'a' }], { context: [] }, { styleText: '', glossary: '' })
-    expect(b.messages[0].content).toBe(SYSTEM_PROMPT)
-    expect(b.messages[1].content).toBe('Dịch:\n1|a')
+    expect(b.messages[0].content).toBe(systemPrompt())
+    expect(b.messages[1].content).toBe('Translate lines 1–1 into Vietnamese (Tiếng Việt):\n1|a')
     expect('reasoning_effort' in b).toBe(false)
   })
 })
@@ -38,9 +38,21 @@ describe('buildTranslateBody context padding', () => {
     const u: string = b.messages[1].content
     expect(u).toContain('Video: 威龙的女儿')
     expect(u).toContain('甲 → A')
-    expect(u).toContain('Chỉ dịch dòng 1–1. Dòng 2–3 là câu ngay sau')
+    expect(u).toContain('Translate only lines 1–1. Lines 2–3 are the lines that follow')
     expect(u.indexOf('Video:')).toBeLessThan(u.indexOf('甲 → A'))
-    expect(u.endsWith('Dịch:\n1|乙\n2|丙\n3|丁')).toBe(true)
+    expect(u.endsWith('Translate lines 1–1 into Vietnamese (Tiếng Việt):\n1|乙\n2|丙\n3|丁')).toBe(true)
+  })
+})
+
+describe('target language', () => {
+  it('defaults to Vietnamese and names known or custom languages in the system prompt', () => {
+    expect(systemPrompt()).toContain('into Vietnamese (Tiếng Việt).')
+    expect(systemPrompt('English')).toContain('into English.')
+    expect(systemPrompt('ja')).toContain('into Japanese (日本語).')
+    expect(systemPrompt('Italiano')).toContain('into Italiano.')
+    const b: any = buildTranslateBody('m', [{ zh: 'a' }], { context: [] }, { styleText: '', glossary: '', targetLang: '한국어' })
+    expect(b.messages[0].content).toContain('into Korean (한국어).')
+    expect(b.messages[1].content).toContain('Translate lines 1–1 into Korean (한국어):')
   })
 })
 

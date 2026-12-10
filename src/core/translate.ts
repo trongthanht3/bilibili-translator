@@ -1,8 +1,10 @@
 import type { TranslateReq } from '../shared/messages'
-import type { StyleInput } from '../shared/settings'
+import { targetLangInfo, type StyleInput } from '../shared/settings'
 
-export const SYSTEM_PROMPT =
-  'Bạn dịch phụ đề video Bilibili sang tiếng Việt. Mỗi dòng đầu vào có dạng `số|câu gốc`. Trả về mỗi dòng một bản dịch dạng `số|bản dịch`, giữ nguyên số và thứ tự, không thêm giải thích hay dòng nào khác. Câu gốc là kết quả nhận dạng giọng nói tự động nên có thể sai chữ đồng âm và thiếu dấu câu: dịch theo nghĩa hợp ngữ cảnh. Bản dịch ngắn gọn, dễ đọc trên phụ đề.'
+// Prompt viết bằng tiếng Anh để model nào cũng theo đúng, với bất kỳ ngôn ngữ đích nào.
+export function systemPrompt(targetLang?: string): string {
+  return `You translate Bilibili video subtitles into ${targetLangInfo(targetLang).prompt}. Each input line is \`number|source text\`. Reply with one translation per line as \`number|translation\`, keeping the numbers and their order, with no explanations or extra lines. The source comes from automatic speech recognition, so it may contain homophone errors and lack punctuation: translate the meaning that fits the context. Keep translations short and easy to read as subtitles. Write every translation in ${targetLangInfo(targetLang).prompt}, even when the style notes or glossary below are written in another language.`
+}
 
 export function buildTranslateBody(
   model: string,
@@ -12,21 +14,22 @@ export function buildTranslateBody(
   /** Tham số reasoning (xem reasoningLadder). */
   reasoning: Record<string, unknown> = {},
 ): object {
-  let system = SYSTEM_PROMPT
-  if (s.styleText.trim()) system += `\n\nVăn phong: ${s.styleText.trim()}`
-  if (s.glossary.trim()) system += `\n\nThuật ngữ bắt buộc (gốc = dịch):\n${s.glossary.trim()}`
+  let system = systemPrompt(s.targetLang)
+  if (s.styleText.trim()) system += `\n\nStyle: ${s.styleText.trim()}`
+  if (s.glossary.trim()) system += `\n\nRequired glossary (source = translation):\n${s.glossary.trim()}`
 
   let user = ''
   if (ctx.title?.trim()) user += `Video: ${ctx.title.trim()}\n\n`
-  if (ctx.context.length) user += `Ngữ cảnh trước đó, không dịch lại:\n${ctx.context.map((c) => `${c.zh} → ${c.vi}`).join('\n')}\n\n`
+  if (ctx.context.length) user += `Previous lines, already translated, do not translate again:\n${ctx.context.map((c) => `${c.zh} → ${c.vi}`).join('\n')}\n\n`
   // Câu phía sau được đánh số tiếp theo trong cùng danh sách: bản dịch luôn gắn với số của câu gốc nên không
   // thể lệch dòng (để riêng một khối không đánh số thì model nhỏ hay dịch nhầm chúng vào các dòng cần dịch).
   // Model có lỡ dịch cả chúng thì NumberedLineParser cũng bỏ qua số > items.length.
   const n = items.length
   const after = ctx.after ?? []
-  if (after.length) user += `Chỉ dịch dòng 1–${n}. Dòng ${n + 1}–${n + after.length} là câu ngay sau, chỉ để hiểu ngữ cảnh, không dịch.\n\n`
+  if (after.length) user += `Translate only lines 1–${n}. Lines ${n + 1}–${n + after.length} are the lines that follow, for context only: do not translate them.\n\n`
   const lines = [...items.map((it) => it.zh), ...after].map((zh, i) => `${i + 1}|${zh.replace(/\n/g, ' ')}`)
-  user += `Dịch:\n${lines.join('\n')}`
+  // Nhắc lại ngôn ngữ đích ở cuối: hướng dẫn văn phong viết bằng ngôn ngữ khác dễ kéo model dịch sang ngôn ngữ đó.
+  user += `Translate lines 1–${n} into ${targetLangInfo(s.targetLang).prompt}:\n${lines.join('\n')}`
 
   return {
     model,

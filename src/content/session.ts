@@ -2,7 +2,7 @@ import { CHAT_TIMEOUT_MS } from '../background/groq'
 import { CueStore } from '../core/cue-store'
 import { Scheduler } from '../core/scheduler'
 import type { CacheResult, SttResult, TranslateReq } from '../shared/messages'
-import { AUTOSTART_PLAYED_SEC, SCHED_DEFAULTS, videoKey } from '../shared/settings'
+import { AUTOSTART_PLAYED_SEC, SCHED_DEFAULTS, targetLangInfo, videoKey } from '../shared/settings'
 import type { AudioTrack, ChunkPlan, Cue, Fragment, PublicSettings, VideoInfo } from '../shared/types'
 import type { Overlay } from './overlay'
 
@@ -11,7 +11,7 @@ export interface SessionDeps {
     getAudioTrack(b: string, c: number): Promise<AudioTrack>
     getFragments(t: AudioTrack): Promise<{ frags: Fragment[]; init: ArrayBuffer }>
     fetchChunk(t: AudioTrack, init: ArrayBuffer, f: Fragment[], from: number, to: number): Promise<ArrayBuffer>
-    getSubtitle(b: string, c: number): Promise<Cue[] | null>
+    getSubtitle(b: string, c: number, targetCode?: string): Promise<Cue[] | null>
   }
   sw: {
     getSettings(): Promise<PublicSettings>
@@ -110,7 +110,7 @@ export class Session {
 
       let sub: Cue[] | null = null
       try {
-        sub = await this.deps.main.getSubtitle(this.info.bvid, this.info.cid)
+        sub = await this.deps.main.getSubtitle(this.info.bvid, this.info.cid, targetLangInfo(s.targetLang).code)
       } catch (e) {
         console.debug('[BLT] getSubtitle failed', e)
       }

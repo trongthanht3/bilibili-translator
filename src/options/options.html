@@ -35,7 +35,7 @@
   <body>
     <main>
       <h1>Bilibili Dịch Phụ Đề</h1>
-      <p class="sub">Dịch video Bilibili sang tiếng Việt bằng sub có sẵn hoặc bằng cách nghe âm thanh.</p>
+      <p class="sub">Dịch video Bilibili sang tiếng Việt hoặc ngôn ngữ bạn chọn, bằng sub có sẵn hoặc bằng cách nghe âm thanh.</p>
 
       <section>
         <h2>Kết nối</h2>
@@ -76,10 +76,14 @@
 
       <section>
         <h2>Hiển thị</h2>
+        <label for="targetLang">Dịch sang (Translate to)</label>
+        <input type="text" id="targetLang" list="langList" spellcheck="false" />
+        <datalist id="langList"></datalist>
+        <div class="hint">Chọn trong danh sách hoặc gõ tên ngôn ngữ bất kỳ (ví dụ: Italiano, Tagalog). Pick from the list or type any language.</div>
         <div class="grid">
           <div>
             <label for="displayMode">Kiểu phụ đề</label>
-            <select id="displayMode"><option value="bilingual">Song ngữ</option><option value="vi">Chỉ tiếng Việt</option></select>
+            <select id="displayMode"><option value="bilingual">Song ngữ</option><option value="vi">Chỉ bản dịch</option></select>
           </div>
           <div><label for="fontSize">Cỡ chữ (px)</label><input type="number" id="fontSize" min="14" max="40" /></div>
         </div>

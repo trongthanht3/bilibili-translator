@@ -9,7 +9,7 @@ import { bodyToCues, pickSubtitle, type SubtitleEntry } from '../src/core/bili-s
 import { segmentsToCues } from '../src/core/segments'
 import { buildChunkBytes, parseSidx } from '../src/core/sidx'
 import { signWbi } from '../src/core/wbi'
-import { DEFAULT_SETTINGS, HALLUCINATION_PATTERNS, STYLE_PRESETS, endpointFor } from '../src/shared/settings'
+import { DEFAULT_SETTINGS, DEFAULT_TARGET_LANG, HALLUCINATION_PATTERNS, STYLE_PRESETS, TARGET_LANGUAGES, endpointFor } from '../src/shared/settings'
 import type { Cue, Settings } from '../src/shared/types'
 
 type Field = HTMLInputElement | HTMLTextAreaElement
@@ -27,12 +27,14 @@ const DEFAULTS: Record<string, string> = {
   sttModel: DEFAULT_SETTINGS.sttModels[0],
   minutes: '3',
   style: STYLE_PRESETS.natural.text,
+  targetLang: DEFAULT_TARGET_LANG,
 }
 const set = (id: string, v: string) => {
   $(id).value = v
   localStorage.setItem(`lab.${id}`, v)
 }
-for (const id of ['trBase', 'trKey', 'trModel', 'sttBase', 'sttKey', 'sttModel', 'url', 'minutes', 'sessdata', 'style', 'glossary']) {
+$('langList').replaceChildren(...TARGET_LANGUAGES.map((l) => Object.assign(document.createElement('option'), { value: l.name, label: l.en })))
+for (const id of ['trBase', 'trKey', 'trModel', 'sttBase', 'sttKey', 'sttModel', 'targetLang', 'url', 'minutes', 'sessdata', 'style', 'glossary']) {
   $(id).value = localStorage.getItem(`lab.${id}`) ?? DEFAULTS[id] ?? ''
   $(id).addEventListener('change', () => localStorage.setItem(`lab.${id}`, $(id).value))
 }
@@ -57,6 +59,7 @@ function settings(style = val('style'), glossary = val('glossary'), model = val(
     sttApiKey: val('sttKey'),
     translateModels: [model],
     sttModels: [val('sttModel')],
+    targetLang: val('targetLang') || DEFAULT_TARGET_LANG,
     profiles: [{ id: 'lab', name: 'lab', text: style, glossary }],
     defaultProfileId: 'lab',
     videoProfiles: {},
@@ -133,7 +136,8 @@ async function loadSource(progress: (s: string) => void): Promise<{ title: strin
   const cid: number = (v.pages?.[id.p - 1] ?? v.pages?.[0])?.cid ?? v.cid
   progress(`${v.title}: đang tìm phụ đề…`)
   const d = await biliData(await signed('https://api.bilibili.com/x/player/wbi/v2', { bvid: id.bvid, cid }))
-  const pick = pickSubtitle(((d?.subtitle?.subtitles ?? []) as SubtitleEntry[]).filter((x) => !x.lan.startsWith('vi')))
+  // Không truyền ngôn ngữ đích: lab luôn cần câu gốc tiếng Trung để so bản dịch.
+  const pick = pickSubtitle((d?.subtitle?.subtitles ?? []) as SubtitleEntry[])
   if (pick) {
     const j = await (await bili(pick.url)).json()
     return { title: v.title, source: `phụ đề Bilibili (${pick.lan})`, cues: bodyToCues(j.body ?? [], true).filter((c) => c.start < limit) }
@@ -146,6 +150,7 @@ async function loadSource(progress: (s: string) => void): Promise<{ title: strin
 
 interface Run {
   model: string
+  lang: string
   style: string
   glossary: string
   vi: Record<string, string>
@@ -165,7 +170,7 @@ const noCache: VideoCache = {
 
 /** Dịch như session của extension: từng lô TRANSLATE_BATCH câu, kèm tiêu đề, CONTEXT_CUES câu đã dịch trước và AFTER_CUES câu gốc sau. */
 async function translateRun(run: Run) {
-  const s = settings(run.style, run.glossary, run.model)
+  const s = { ...settings(run.style, run.glossary, run.model), targetLang: run.lang }
   let reasoning = ''
   const spy: typeof fetch = async (u, init) => {
     if (typeof init?.body === 'string') {
@@ -219,7 +224,7 @@ function render() {
   const head = table.createTHead().insertRow()
   head.append(el('th'), el('th', '', 'Câu gốc'))
   runs.forEach((r, k) => {
-    const th = el('th', '', `#${k + 1} ${r.model}`)
+    const th = el('th', '', `#${k + 1} ${r.model} → ${r.lang}`)
     const style = el('div', 'meta', r.style.length > 90 ? `${r.style.slice(0, 90)}…` : r.style)
     style.title = r.glossary ? `${r.style}\n\nThuật ngữ:\n${r.glossary}` : r.style
     const acts = el('div', 'acts')
@@ -228,6 +233,7 @@ function render() {
       set('style', r.style)
       set('glossary', r.glossary)
       set('trModel', r.model)
+      set('targetLang', r.lang)
       preset.value = ''
     }
     const del = el('button', '', '×')
@@ -288,7 +294,7 @@ loadBtn.onclick = async () => {
 }
 
 runBtn.onclick = async () => {
-  const run: Run = { model: val('trModel'), style: val('style'), glossary: val('glossary'), vi: {}, meta: 'Đang dịch…' }
+  const run: Run = { model: val('trModel'), lang: val('targetLang') || DEFAULT_TARGET_LANG, style: val('style'), glossary: val('glossary'), vi: {}, meta: 'Đang dịch…' }
   runs.push(run)
   render()
   status('runStatus', '')

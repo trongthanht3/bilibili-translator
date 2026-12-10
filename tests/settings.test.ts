@@ -38,6 +38,10 @@ describe('promptHash', () => {
     expect(promptHash({ styleText: 'A', glossary: '', languageMode: 'zh' })).toBe(a)
     expect(promptHash({ styleText: 'B', glossary: '', languageMode: 'zh' })).not.toBe(a)
     expect(promptHash({ styleText: 'A', glossary: 'x = y', languageMode: 'zh' })).not.toBe(a)
+    // Ngôn ngữ mặc định giữ nguyên hash cũ (bản dịch đã lưu vẫn dùng được), ngôn ngữ khác thì đổi hash.
+    expect(promptHash({ styleText: 'A', glossary: '', languageMode: 'zh', targetLang: 'Tiếng Việt' })).toBe(a)
+    expect(promptHash({ styleText: 'A', glossary: '', languageMode: 'zh', targetLang: 'vi' })).toBe(a)
+    expect(promptHash({ styleText: 'A', glossary: '', languageMode: 'zh', targetLang: 'English' })).not.toBe(a)
   })
 })
 
@@ -89,6 +93,7 @@ describe('needsRestart (final review I3)', () => {
     expect(needsRestart(base, { ...base, translateModels: ['m'] }, 'BV1')).toBe(true)
     expect(needsRestart(base, { ...base, apiKey: 'k2' }, 'BV1')).toBe(true)
     expect(needsRestart(base, { ...base, translateBaseUrl: 'https://o/v1' }, 'BV1')).toBe(true)
+    expect(needsRestart(base, { ...base, targetLang: 'English' }, 'BV1')).toBe(true)
     expect(needsRestart(undefined, base, 'BV1')).toBe(true)
   })
 })

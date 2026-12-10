@@ -58,6 +58,8 @@ Extension không có máy chủ riêng. Nó gọi thẳng tới nhà cung cấp 
 
 ## 3. Chọn cấu hình
 
+<img src="images/options.png" alt="Trang Cài đặt" width="560">
+
 Mọi cài đặt đều tự lưu. Trong **Cài đặt**, mục **Kết nối** là kết nối chung. Phần thu gọn **Kết nối riêng cho dịch / nghe (tùy chọn)** cho phép dùng nhà cung cấp khác cho từng việc. Các ô model gợi ý danh sách model lấy từ nhà cung cấp, và bạn vẫn gõ tên bất kỳ được.
 
 ### Cách A: chỉ dùng Groq (miễn phí hoàn toàn)
@@ -117,7 +119,11 @@ Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/v
 - Câu chưa dịch kịp thì tạm hiện câu gốc tiếng Trung, dịch xong sẽ tự thay.
 - Extension không bao giờ tự dừng video. Nó chỉ bắt đầu xử lý khi tab đang hiện và video đã thực sự phát khoảng 2 giây, nên mở tab nền không tốn quota.
 
-**Dòng trạng thái** nhỏ ở góc trên bên phải của player:
+![Phụ đề đã dịch trên video Bilibili (ảnh đang chọn English)](images/player-en.png)
+
+Góc trên bên phải của player có ba thứ: dòng trạng thái, nút **↻ Dịch lại** (xem [mục 6](#6-dịch-lại-một-video)) và **ô chọn ngôn ngữ**. Chọn ngôn ngữ khác ở đây là video đang xem được dịch lại ngay mà không phải nghe lại, và ngôn ngữ đó được lưu làm ngôn ngữ mặc định. Ngôn ngữ bạn tự gõ trong Cài đặt cũng hiện trong danh sách này.
+
+**Dòng trạng thái**:
 
 | Trạng thái | Ý nghĩa |
 |---|---|
@@ -130,6 +136,9 @@ Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/v
 | `Lỗi: Kiểm tra API key hoặc model (HTTP …)` | Key sai, hết hạn, hoặc tên model không tồn tại |
 
 **Popup** (bấm icon extension):
+
+<img src="images/popup.png" alt="Popup của extension" width="300">
+
 
 - **Bật dịch**: bật/tắt toàn bộ extension.
 - **Tắt cho video này**: chỉ tắt ở video đang xem.

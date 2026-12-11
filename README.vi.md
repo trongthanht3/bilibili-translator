@@ -39,6 +39,7 @@ Sửa code xong thì chạy lại `npm run build`, rồi bấm nút ↻ của ex
 - Whisper hay gộp nhiều câu vào một đoạn dài 10–30 giây. Extension tách các đoạn đó thành từng dòng ngắn khoảng 16 chữ: ưu tiên ngắt ở dấu câu, khoảng trắng và trợ từ cuối câu (啊, 吧, 了…), chỉ cắt ở ranh giới từ, rồi chia mốc thời gian theo số chữ.
 - Góc trên phải của player có **ô chọn ngôn ngữ**: chọn ngôn ngữ khác là video đang xem được dịch lại ngay, và ngôn ngữ đó thành mặc định.
 - Góc trên phải của player có dòng trạng thái nhỏ: `Đang nghe…`, `Đang dịch…`, `Trước 45s`, `Hết quota nghe hôm nay`.
+- Trang cài đặt và popup có tiếng Việt và English, đổi ở ô góc trên trang cài đặt (mặc định theo ngôn ngữ trình duyệt).
 - Phụ đề đã dịch được lưu lại, nên mở lại video đã xem thì không tốn quota. Đổi văn phong thì extension dịch lại, nhưng không phải nghe lại (đổi về văn phong cũ thì dùng lại bản dịch cũ). Đổi model thì bản dịch cũ vẫn giữ; muốn làm lại video đang xem bằng model và văn phong hiện tại thì bấm nút **↻ Dịch lại** ở góc trên bên phải player (nghe lại và dịch lại).
 
 ## Chi phí (đo tháng 12/2026)

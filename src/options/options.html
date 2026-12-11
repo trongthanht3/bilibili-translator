@@ -2,12 +2,14 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <title>Cài đặt · Bilibili Dịch Phụ Đề</title>
+    <title>Bilibili Dịch Phụ Đề</title>
     <style>
       :root { color-scheme: light dark; --accent: #fb7299; --line: rgba(127,127,127,.2); --muted: #888; }
       body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
       main { max-width: 640px; margin: 0 auto; padding: 28px 20px 60px; }
       h1 { font-size: 20px; margin: 0 0 4px; }
+      header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      header select { width: auto; }
       .sub { color: var(--muted); margin: 0 0 24px; }
       section { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
       h2 { font-size: 14px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -34,84 +36,84 @@
   </head>
   <body>
     <main>
-      <h1>Bilibili Dịch Phụ Đề</h1>
-      <p class="sub">Dịch video Bilibili sang tiếng Việt hoặc ngôn ngữ bạn chọn, bằng sub có sẵn hoặc bằng cách nghe âm thanh.</p>
+      <header><h1 data-i18n="appName"></h1><select id="uiLang"></select></header>
+      <p class="sub" data-i18n="tagline"></p>
 
       <section>
-        <h2>Kết nối</h2>
+        <h2 data-i18n="connection"></h2>
         <label for="apiKey">API key</label>
-        <div class="inline"><input type="password" id="apiKey" autocomplete="off" spellcheck="false" /><button id="toggleKey">Hiện</button></div>
-        <div class="hint">Lấy miễn phí tại console.groq.com. Key chỉ lưu trong trình duyệt này.</div>
-        <label for="baseUrl">Base URL (chuẩn OpenAI)</label>
+        <div class="inline"><input type="password" id="apiKey" autocomplete="off" spellcheck="false" /><button id="toggleKey" data-i18n="show"></button></div>
+        <div class="hint" data-i18n="apiKeyHint"></div>
+        <label for="baseUrl" data-i18n="baseUrl"></label>
         <input type="text" id="baseUrl" spellcheck="false" />
         <details id="ownConn">
-          <summary>Kết nối riêng cho dịch / nghe (tùy chọn)</summary>
+          <summary data-i18n="ownConn"></summary>
           <div class="grid">
-            <div><label for="trBaseUrl">Dịch: Base URL</label><input type="text" id="trBaseUrl" spellcheck="false" placeholder="Trống = dùng ở trên" /></div>
-            <div><label for="trApiKey">Dịch: API key</label><input type="password" id="trApiKey" autocomplete="off" spellcheck="false" placeholder="Trống = dùng ở trên" /></div>
-            <div><label for="sttBaseUrl">Nghe: Base URL</label><input type="text" id="sttBaseUrl" spellcheck="false" placeholder="Trống = dùng ở trên" /></div>
-            <div><label for="sttApiKey">Nghe: API key</label><input type="password" id="sttApiKey" autocomplete="off" spellcheck="false" placeholder="Trống = dùng ở trên" /></div>
+            <div><label for="trBaseUrl" data-i18n="trBaseUrl"></label><input type="text" id="trBaseUrl" spellcheck="false" data-i18n-ph="useAbove" /></div>
+            <div><label for="trApiKey" data-i18n="trApiKey"></label><input type="password" id="trApiKey" autocomplete="off" spellcheck="false" data-i18n-ph="useAbove" /></div>
+            <div><label for="sttBaseUrl" data-i18n="sttBaseUrl"></label><input type="text" id="sttBaseUrl" spellcheck="false" data-i18n-ph="useAbove" /></div>
+            <div><label for="sttApiKey" data-i18n="sttApiKey"></label><input type="password" id="sttApiKey" autocomplete="off" spellcheck="false" data-i18n-ph="useAbove" /></div>
           </div>
-          <div class="hint">Ví dụ nghe bằng Whisper của Groq, dịch bằng LLM khác. Có Base URL riêng thì phải nhập key riêng: key ở trên không bao giờ bị gửi sang đó.</div>
+          <div class="hint" data-i18n="ownConnHint"></div>
         </details>
       </section>
 
       <section>
         <h2>Model</h2>
         <div class="grid">
-          <div><label for="tr0">Dịch (LLM): chính</label><input type="text" id="tr0" list="trList" spellcheck="false" /></div>
-          <div><label for="tr1">Dịch (LLM): dự phòng</label><input type="text" id="tr1" list="trList" spellcheck="false" /></div>
-          <div><label for="stt0">Nghe (speech-to-text): chính</label><input type="text" id="stt0" list="sttList" spellcheck="false" /></div>
-          <div><label for="stt1">Nghe (speech-to-text): dự phòng</label><input type="text" id="stt1" list="sttList" spellcheck="false" /></div>
+          <div><label for="tr0" data-i18n="tr0"></label><input type="text" id="tr0" list="trList" spellcheck="false" /></div>
+          <div><label for="tr1" data-i18n="tr1"></label><input type="text" id="tr1" list="trList" spellcheck="false" /></div>
+          <div><label for="stt0" data-i18n="stt0"></label><input type="text" id="stt0" list="sttList" spellcheck="false" /></div>
+          <div><label for="stt1" data-i18n="stt1"></label><input type="text" id="stt1" list="sttList" spellcheck="false" /></div>
         </div>
         <datalist id="trList"></datalist>
         <datalist id="sttList"></datalist>
-        <div class="hint"><span id="modelStatus"></span> <a id="reloadModels" href="#">Tải lại</a></div>
-        <label for="languageMode">Ngôn ngữ nói</label>
+        <div class="hint"><span id="modelStatus"></span> <a id="reloadModels" href="#" data-i18n="reload"></a></div>
+        <label for="languageMode" data-i18n="spokenLang"></label>
         <select id="languageMode">
-          <option value="zh">Tiếng Phổ thông</option>
-          <option value="auto">Tự nhận diện (tiếng Quảng, tiếng Nhật…)</option>
+          <option value="zh" data-i18n="mandarin"></option>
+          <option value="auto" data-i18n="autoDetect"></option>
         </select>
       </section>
 
       <section>
-        <h2>Hiển thị</h2>
-        <label for="targetLang">Dịch sang (Translate to)</label>
+        <h2 data-i18n="display"></h2>
+        <label for="targetLang" data-i18n="targetLang"></label>
         <input type="text" id="targetLang" list="langList" spellcheck="false" />
         <datalist id="langList"></datalist>
-        <div class="hint">Chọn trong danh sách hoặc gõ tên ngôn ngữ bất kỳ (ví dụ: Italiano, Tagalog). Pick from the list or type any language.</div>
+        <div class="hint" data-i18n="targetLangHint"></div>
         <div class="grid">
           <div>
-            <label for="displayMode">Kiểu phụ đề</label>
-            <select id="displayMode"><option value="bilingual">Song ngữ</option><option value="vi">Chỉ bản dịch</option></select>
+            <label for="displayMode" data-i18n="subStyle"></label>
+            <select id="displayMode"><option value="bilingual" data-i18n="bilingual"></option><option value="vi" data-i18n="translationOnly"></option></select>
           </div>
-          <div><label for="fontSize">Cỡ chữ (px)</label><input type="number" id="fontSize" min="14" max="40" /></div>
+          <div><label for="fontSize" data-i18n="fontSize"></label><input type="number" id="fontSize" min="14" max="40" /></div>
         </div>
       </section>
 
       <section>
-        <h2>Profile văn phong</h2>
+        <h2 data-i18n="profiles"></h2>
         <div class="inline">
           <select id="profileSelect"></select>
-          <button id="addProfile">+ Thêm</button>
-          <button id="deleteProfile">Xóa</button>
+          <button id="addProfile" data-i18n="add"></button>
+          <button id="deleteProfile" data-i18n="delete"></button>
         </div>
-        <div class="hint">Mỗi video dùng profile mặc định, hoặc profile bạn chọn riêng trong popup (bấm icon extension). Popup cũng sửa được hướng dẫn văn phong và tạo profile mới.</div>
-        <label for="profileName">Tên profile</label>
+        <div class="hint" data-i18n="profilesHint"></div>
+        <label for="profileName" data-i18n="profileName"></label>
         <input type="text" id="profileName" />
-        <label for="profileText">Hướng dẫn văn phong</label>
+        <label for="profileText" data-i18n="styleText"></label>
         <textarea id="profileText"></textarea>
-        <label for="profileGlossary">Bảng thuật ngữ</label>
+        <label for="profileGlossary" data-i18n="glossary"></label>
         <textarea id="profileGlossary" placeholder="UP主 = UP chủ"></textarea>
-        <div class="hint">Mỗi dòng một cặp <code>gốc = dịch</code>.</div>
+        <div class="hint"><span data-i18n="glossaryHint"></span> <code data-i18n="glossaryFormat"></code></div>
         <p class="inline">
-          <button id="makeDefault">Đặt làm mặc định</button>
-          <button class="primary" id="testStyle">Thử văn phong</button>
+          <button id="makeDefault"></button>
+          <button class="primary" id="testStyle" data-i18n="testStyle"></button>
         </p>
         <div id="testOut"></div>
       </section>
     </main>
-    <div id="saved">Đã lưu</div>
+    <div id="saved" data-i18n="saved"></div>
     <script type="module" src="./options.ts"></script>
   </body>
 </html>

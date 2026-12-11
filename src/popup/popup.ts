@@ -1,10 +1,12 @@
 import { endpointFor, loadSettings, newProfileId, profileFor, saveSettings, setVideoProfile } from '../shared/settings'
+import { applyI18n, t } from '../shared/i18n'
 import type { Settings } from '../shared/types'
 
 const MAX_DISABLED = 500
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
 async function main() {
+  applyI18n()
   const s = await loadSettings()
   const enabled = $<HTMLInputElement>('enabled')
   enabled.checked = s.enabled
@@ -37,7 +39,7 @@ function setupStyle(initial: Settings, bvid: string | undefined) {
   const text = $<HTMLTextAreaElement>('styleText')
   const save = $<HTMLButtonElement>('saveStyle')
   const saveNew = $<HTMLButtonElement>('saveAsNew')
-  if (bvid) $('styleLabel').textContent = 'Văn phong cho video này'
+  $('styleLabel').textContent = t(bvid ? 'videoStyle' : 'defaultStyle')
 
   const assign = (cur: Settings, id: string | null): Partial<Settings> =>
     bvid ? { videoProfiles: setVideoProfile(cur.videoProfiles, bvid, id) } : { defaultProfileId: id ?? cur.defaultProfileId }
@@ -46,12 +48,12 @@ function setupStyle(initial: Settings, bvid: string | undefined) {
     const def = profileFor(s, '')
     const p = profileFor(s, key)
     sel.innerHTML = ''
-    if (bvid) sel.add(new Option(`Theo mặc định (${def.name})`, ''))
+    if (bvid) sel.add(new Option(t('followDefault', { name: def.name }), ''))
     for (const x of s.profiles) sel.add(new Option(x.name, x.id))
     const chosen = bvid ? s.videoProfiles[bvid] : def.id
     sel.value = chosen && s.profiles.some((x) => x.id === chosen) ? chosen : ''
     text.value = p.text
-    $('styleHint').textContent = `“Lưu” sửa profile “${p.name}” (mọi video dùng nó).`
+    $('styleHint').textContent = t('saveHint', { name: p.name })
     onInput()
   }
 
@@ -80,7 +82,7 @@ function setupStyle(initial: Settings, bvid: string | undefined) {
     const v = text.value.trim()
     const { glossary } = profileFor(s, key)
     void update((cur) => {
-      const p = { id: newProfileId(), name: `Tùy chỉnh ${cur.profiles.length + 1}`, text: v, glossary }
+      const p = { id: newProfileId(), name: t('customProfile', { n: cur.profiles.length + 1 }), text: v, glossary }
       return { profiles: [...cur.profiles, p], ...assign(cur, p.id) }
     })
   })

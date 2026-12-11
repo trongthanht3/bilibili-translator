@@ -1,4 +1,5 @@
 import { isSttModel, listModels } from '../background/groq'
+import { UI_LANGS, applyI18n, setUiLang, t, uiLang } from '../shared/i18n'
 import type { TestStyleResult } from '../shared/messages'
 import { DEFAULT_TARGET_LANG, TARGET_LANGUAGES, endpointFor, loadSettings, newProfileId, saveSettings } from '../shared/settings'
 import type { Settings, StyleProfile } from '../shared/types'
@@ -28,11 +29,16 @@ function bindText(id: string, get: (s: Settings) => string, set: (v: string) => 
 }
 
 let modelsGen = 0
+/** Dòng trạng thái model, giữ dạng hàm để đổi ngôn ngữ giao diện không phải tải lại danh sách. */
+let modelStatus = () => ''
+const showModelStatus = (f: () => string) => {
+  modelStatus = f
+  $('modelStatus').textContent = f()
+}
 /** Gợi ý model (datalist) từ GET /models của kết nối dịch và kết nối nghe. Vẫn gõ tay được. */
 async function loadModelLists() {
   const gen = ++modelsGen
-  const status = $('modelStatus')
-  status.textContent = 'Đang tải danh sách model…'
+  showModelStatus(() => t('loadingModels'))
   const s = await loadSettings()
   const tr = endpointFor(s, 'translate')
   const stt = endpointFor(s, 'stt')
@@ -48,18 +54,41 @@ async function loadModelLists() {
       same ? null : listModels({ fetchImpl: (...a) => fetch(...a), ...stt }),
     ])
     if (gen !== modelsGen) return
-    const t = pick(trIds, false)
+    const tm = pick(trIds, false)
     const a = pick(sttIds ?? trIds, true)
-    fill('trList', t)
+    fill('trList', tm)
     fill('sttList', a)
-    status.textContent = `Có ${t.length} model dịch, ${a.length} model nghe để chọn. Gõ vài chữ để lọc, xóa trống ô để xem hết, hoặc gõ tên bất kỳ.`
+    showModelStatus(() => t('modelsLoaded', { tr: tm.length, stt: a.length }))
   } catch (e) {
     if (gen !== modelsGen) return
-    status.textContent = `Không tải được danh sách model (${String((e as Error)?.message ?? e).slice(0, 120)}). Vẫn gõ tên model được.`
+    const err = String((e as Error)?.message ?? e).slice(0, 120)
+    showModelStatus(() => t('modelsFailed', { err }))
   }
 }
 
+/** Chữ phụ thuộc trạng thái (nút Hiện/Ẩn, ★ mặc định…) do từng chỗ tự vẽ lại qua relabel. */
+const relabel: (() => void)[] = []
+
+function setupUiLang() {
+  const sel = $<HTMLSelectElement>('uiLang')
+  sel.title = t('uiLang')
+  sel.replaceChildren(...UI_LANGS.map((l) => Object.assign(document.createElement('option'), { value: l.code, textContent: l.name })))
+  sel.value = uiLang()
+  const paint = () => {
+    applyI18n()
+    document.title = `${t('settingsTitle')} · ${t('appName')}`
+    sel.title = t('uiLang')
+    for (const f of relabel) f()
+  }
+  sel.addEventListener('change', () => {
+    setUiLang(sel.value)
+    paint()
+  })
+  paint()
+}
+
 async function main() {
+  setupUiLang()
   const s = await loadSettings()
 
   const url = (v: string) => v.replace(/\/+$/, '')
@@ -91,10 +120,12 @@ async function main() {
   bindText('fontSize', (x) => String(x.fontSize), (v) => ({ fontSize: Math.min(40, Math.max(14, Number(v) || 22)) }), s)
 
   const toggle = $<HTMLButtonElement>('toggleKey')
+  const k = $<HTMLInputElement>('apiKey')
+  const label = () => (toggle.textContent = t(k.type === 'password' ? 'show' : 'hide'))
+  relabel.push(label, () => showModelStatus(modelStatus))
   toggle.addEventListener('click', () => {
-    const k = $<HTMLInputElement>('apiKey')
     k.type = k.type === 'password' ? 'text' : 'password'
-    toggle.textContent = k.type === 'password' ? 'Hiện' : 'Ẩn'
+    label()
   })
 
   setupProfiles(s)
@@ -126,7 +157,7 @@ function setupProfiles(initial: Settings) {
     glossary.value = p.glossary
     const isDefault = p.id === defaultId
     makeDefault.disabled = isDefault
-    makeDefault.textContent = isDefault ? '★ Đang là mặc định' : 'Đặt làm mặc định'
+    makeDefault.textContent = t(isDefault ? 'isDefault' : 'makeDefault')
     del.disabled = profiles.length <= 1
   }
 
@@ -141,7 +172,7 @@ function setupProfiles(initial: Settings) {
     render()
   })
   name.addEventListener('change', () => {
-    updateCurrent({ name: name.value.trim() || 'Không tên' })
+    updateCurrent({ name: name.value.trim() || t('unnamed') })
     render()
   })
   text.addEventListener('change', () => updateCurrent({ text: text.value.trim() }))
@@ -177,7 +208,7 @@ function setupProfiles(initial: Settings) {
   const out = $('testOut')
   $<HTMLButtonElement>('testStyle').addEventListener('click', async () => {
     out.classList.remove('err')
-    out.textContent = 'Đang dịch…'
+    out.textContent = t('translating')
     const t0 = performance.now()
     const r = (await chrome.runtime.sendMessage({
       type: 'testStyle',
@@ -187,10 +218,11 @@ function setupProfiles(initial: Settings) {
     if ('vi' in r) out.textContent = `${r.vi}\n\n(${Math.round(performance.now() - t0)} ms)`
     else {
       out.classList.add('err')
-      out.textContent = `Lỗi: ${r.error}`
+      out.textContent = t('error', { err: r.error })
     }
   })
 
+  relabel.push(render)
   render()
 }
 

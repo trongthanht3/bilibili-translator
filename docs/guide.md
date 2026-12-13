@@ -37,7 +37,7 @@ Then load it into your browser:
 1. Open `chrome://extensions` (Edge: `edge://extensions`).
 2. Turn on **Developer mode** in the top corner.
 3. Click **Load unpacked** and select the `dist/` folder you just built.
-4. The extension's settings page (**Cài đặt**) opens automatically. Continue with step 2.
+4. The extension's settings page opens automatically. It follows your browser language; switch between English and Tiếng Việt in the box at its top-right corner. Continue with step 2.
 
 Pin the extension icon to the toolbar (puzzle-piece icon, then the pin) so the popup is one click away.
 
@@ -51,7 +51,7 @@ The extension has no server of its own. It calls the AI provider directly with y
 
 1. Go to [console.groq.com/keys](https://console.groq.com/keys) and sign in with Google or GitHub. No card is needed.
 2. Click **Create API Key**, give it any name, and copy the key (it starts with `gsk_`).
-3. Paste it into **API key** under **Kết nối** (Connection) on the settings page.
+3. Paste it into **API key** under **Connection** on the settings page.
 
 **OpenRouter (optional; many good translation models, some free):**
 
@@ -64,8 +64,8 @@ The extension has no server of its own. It calls the AI provider directly with y
 
 Every setting saves automatically. On the settings page:
 
-- **Kết nối** (Connection) is the shared connection.
-- The collapsed part **Kết nối riêng cho dịch / nghe (tùy chọn)** (Separate connection for translation / listening, optional) lets you use a different provider for each task.
+- **Connection** is the shared connection.
+- The collapsed part **Separate connection for translating / listening (optional)** lets you use a different provider for each task.
 - Model fields suggest the models offered by the provider, and you can still type any model name.
 
 ### Setup A: Groq only (completely free)
@@ -76,8 +76,8 @@ This is the default. You only paste your Groq key.
 |---|---|
 | Base URL | `https://api.groq.com/openai/v1` |
 | API key | your Groq key |
-| Dịch: chính / dự phòng (Translation: primary / fallback) | `qwen/qwen3.8-27b` / `openai/gpt-oss-20b` |
-| Nghe: chính / dự phòng (Speech-to-text: primary / fallback) | `whisper-large-v3` / `whisper-large-v3-turbo` |
+| Translate (LLM): main / fallback | `qwen/qwen3.8-27b` / `openai/gpt-oss-20b` |
+| Listen (speech-to-text): main / fallback | `whisper-large-v3` / `whisper-large-v3-turbo` |
 
 Groq's free tier transcribes about 6 hours of video per day. Groq's translation models have daily token limits, so heavy viewing may show "Hết quota dịch" (translation quota exhausted).
 
@@ -85,10 +85,10 @@ Groq's free tier transcribes about 6 hours of video per day. Groq's translation 
 
 Speech-to-text stays free on Groq. Translation uses newer models on OpenRouter, which give better style.
 
-1. Under **Kết nối** (Connection): Base URL `https://api.groq.com/openai/v1` and your Groq key.
-2. Open **Kết nối riêng cho dịch / nghe** (Separate connection) and fill in:
-   - **Dịch: Base URL** (Translation: Base URL): `https://openrouter.ai/api/v1`
-   - **Dịch: API key** (Translation: API key): your OpenRouter key
+1. Under **Connection**: Base URL `https://api.groq.com/openai/v1` and your Groq key.
+2. Open **Separate connection** and fill in:
+   - **Translate: Base URL**: `https://openrouter.ai/api/v1`
+   - **Translate: API key**: your OpenRouter key
 3. Under **Model**, pick one of these translation models:
    - `meta/muse-ember-1.1:free`: free, fast, good enough.
    - `google/gemini-3.1-flash-lite`: very fast, about $0.01–0.05 per hour of video.
@@ -103,20 +103,20 @@ Your Groq key is never sent to OpenRouter, and the OpenRouter key is never sent 
 |---|---|
 | Base URL | `https://openrouter.ai/api/v1` |
 | API key | your OpenRouter key |
-| Nghe: chính (Speech-to-text: primary) | `openai/whisper-large-v3-turbo` (about 3× cheaper than `openai/whisper-large-v3`, similar quality) |
+| Listen (speech-to-text): main | `openai/whisper-large-v3-turbo` (about 3× cheaper than `openai/whisper-large-v3`, similar quality) |
 | Translation | as in Setup B |
 
 Speech-to-text then costs about $0.02–0.05 per hour of video.
 
 ### Other settings
 
-- **Dịch sang** (Translate to): the target language, Tiếng Việt by default.
+- **Translate to**: the target language, Tiếng Việt by default.
   - Pick from the list: English, Bahasa Indonesia, ไทย, 日本語, 한국어, Español, Português, Français, Deutsch, Русский.
   - Or type any language name, e.g. `Italiano` or `Tagalog`.
   - The built-in style profiles are written for Vietnamese viewers, so edit the style instructions when you translate into another language (see [section 5](#5-style-and-glossary)).
-- **Ngôn ngữ nói** (Spoken language): keep "Tiếng Phổ thông" (Mandarin). Choose "Tự nhận diện" (auto-detect) only for videos in Cantonese, Japanese, etc.
-- **Kiểu phụ đề** (Subtitle mode): "Song ngữ" (bilingual: translation plus the original line) or "Chỉ bản dịch" (translation only).
-- **Cỡ chữ** (Font size), in px.
+- **Spoken language**: keep "Mandarin". Choose "Auto-detect" only for videos in Cantonese, Japanese, etc.
+- **Subtitles**: "Bilingual" (translation plus the original line) or "Translation only".
+- **Font size**, in px.
 
 The extension always turns reasoning off, or down to the lowest level the model allows, so subtitles arrive quickly. There is nothing to configure.
 
@@ -149,23 +149,23 @@ The top-right corner of the player has three things: the status line, the **↻ 
 <img src="images/popup.png" alt="Extension popup" width="300">
 
 
-- **Bật dịch** (Enable translation): turn the whole extension on or off.
-- **Tắt cho video này** (Off for this video): disable it on the current video only.
-- **Văn phong cho video này** (Style for this video): pick a style profile for this video. "Theo mặc định" (Default) uses the default profile. On other pages this picks the default profile.
+- **Translate**: turn the whole extension on or off.
+- **Off for this video**: disable it on the current video only.
+- **Style for this video**: pick a style profile for this video. "Default (…)" uses the default profile. On other pages this picks the default profile.
 - The text box shows the selected profile's style instructions, and you can edit them right there:
-  - **Lưu** (Save) overwrites the selected profile.
-  - **Lưu thành profile mới** (Save as new profile) creates a new profile from your text and uses it for this video.
-- **Cài đặt và quản lý profile** (Settings and profiles) opens the settings page.
+  - **Save** overwrites the selected profile.
+  - **Save as new profile** creates a new profile from your text and uses it for this video.
+- **Settings and profiles** opens the settings page.
 
 ## 5. Style and glossary
 
-Each **style profile** (**Profile văn phong**) has a name, style instructions and a glossary. Four come built in: Tự nhiên (natural), Trẻ trung (young), Trang trọng (formal) and Game. Add or edit profiles under **Profile văn phong** in the settings, and click **Đặt làm mặc định** (Set as default) to choose the profile used for every video.
+Each **style profile** has a name, style instructions and a glossary. Four come built in: Tự nhiên (natural), Trẻ trung (young), Trang trọng (formal) and Game. Add or edit profiles under **Style profiles** in the settings, and click **Make default** to choose the profile used for every video.
 
-**Style instructions** (**Hướng dẫn văn phong**) are a few sentences describing how to translate, written as you would brief a human translator. They can be in any language; translations always come out in the language chosen in **Dịch sang** (Translate to). For example, when translating into English:
+**Style instructions** are a few sentences describing how to translate, written as you would brief a human translator. They can be in any language; translations always come out in the language chosen in **Translate to**. For example, when translating into English:
 
 > Casual gamer talk, keep weapon and map names in English as players call them.
 
-**Glossary** (**Bảng thuật ngữ**): one `source = translation` pair per line. Use it to keep names consistent and to fix speech-recognition homophone errors:
+**Glossary**: one `source = translation` pair per line. Use it to keep names consistent and to fix speech-recognition homophone errors:
 
 ```
 UP主 = uploader
@@ -174,7 +174,7 @@ UP主 = uploader
 红狼 = Red Wolf
 ```
 
-**Thử văn phong** (Try style) translates a sample line so you can preview the result.
+**Try this style** translates a sample line so you can preview the result.
 
 The extension translates in batches of about 40 lines. Each batch is sent with the video title, the 10 lines translated just before and the 6 original lines just after. This keeps pronouns and meaning consistent across batches.
 
@@ -196,7 +196,7 @@ Those are Bilibili's own CC/AI subtitles, not the extension's. Turn them off wit
 Check in order:
 
 - The popup has translation enabled, and this video is not turned off.
-- An API key is set. If it is missing, the popup shows "Chưa có API key" (no API key yet).
+- An API key is set. If it is missing, the popup shows "No API key yet".
 - The video is actually playing and the tab is visible.
 - The page is a `/video/` page. Bangumi (series) and live streams are not supported yet.
 
@@ -218,10 +218,10 @@ The key is wrong or revoked, or the model name does not exist at that provider. 
 Bilibili shows AI subtitles only to logged-in users. Log in to bilibili.com and reload the page.
 
 **Character names are translated inconsistently.**
-Add them to the **Bảng thuật ngữ** (Glossary) of the profile you use, then click **↻ Dịch lại**.
+Add them to the **Glossary** of the profile you use, then click **↻ Dịch lại**.
 
 **Translations come out in the wrong language.**
-Check **Dịch sang** (Translate to). If you typed a custom language name, use its common English or native name, for example `Italiano` or `Italian`.
+Check **Translate to**. If you typed a custom language name, use its common English or native name, for example `Italiano` or `Italian`.
 
 ## 8. Costs
 

@@ -35,7 +35,7 @@ Sau đó nạp vào trình duyệt:
 1. Mở `chrome://extensions` (Edge: `edge://extensions`).
 2. Bật **Developer mode** (Chế độ dành cho nhà phát triển) ở góc trên.
 3. Bấm **Load unpacked** (Tải tiện ích đã giải nén) và chọn thư mục `dist/` vừa build.
-4. Trang **Cài đặt** của extension tự mở. Làm tiếp bước 2.
+4. Trang **Cài đặt** của extension tự mở. Trang này theo ngôn ngữ trình duyệt; đổi giữa Tiếng Việt và English ở ô góc trên bên phải. Làm tiếp bước 2.
 
 Nên ghim icon extension lên thanh công cụ (biểu tượng mảnh ghép → ghim) để mở popup nhanh.
 

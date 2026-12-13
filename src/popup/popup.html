@@ -30,21 +30,21 @@
     </style>
   </head>
   <body>
-    <header><span class="dot"></span>Bilibili Dịch Phụ Đề</header>
-    <div id="nokey" class="warn hidden">Chưa có API key</div>
-    <label class="row">Bật dịch <input type="checkbox" id="enabled" /></label>
-    <label class="row hidden" id="videoRow">Tắt cho video này <input type="checkbox" id="disableVideo" /></label>
+    <header><span class="dot"></span><span data-i18n="appName"></span></header>
+    <div id="nokey" class="warn hidden" data-i18n="noKey"></div>
+    <label class="row"><span data-i18n="enable"></span> <input type="checkbox" id="enabled" /></label>
+    <label class="row hidden" id="videoRow"><span data-i18n="disableVideo"></span> <input type="checkbox" id="disableVideo" /></label>
     <div class="block" id="profileRow">
-      <div class="label" id="styleLabel">Văn phong mặc định</div>
+      <div class="label" id="styleLabel"></div>
       <select id="videoProfile"></select>
-      <textarea id="styleText" placeholder="Tự viết hướng dẫn văn phong, ví dụ: hài hước, xưng mày/tao…"></textarea>
+      <textarea id="styleText" data-i18n-ph="stylePlaceholder"></textarea>
       <div class="hint" id="styleHint"></div>
       <div class="btns">
-        <button class="primary" id="saveStyle" disabled>Lưu</button>
-        <button id="saveAsNew" disabled>Lưu thành profile mới</button>
+        <button class="primary" id="saveStyle" disabled data-i18n="save"></button>
+        <button id="saveAsNew" disabled data-i18n="saveAsNew"></button>
       </div>
     </div>
-    <footer><a id="openOptions">Cài đặt và quản lý profile</a></footer>
+    <footer><a id="openOptions" data-i18n="openOptions"></a></footer>
     <script type="module" src="./popup.ts"></script>
   </body>
 </html>

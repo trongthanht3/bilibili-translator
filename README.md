@@ -146,7 +146,7 @@ Groq bills each request at a minimum of 10 s of audio. Check your provider's lim
 
 ## Limitations
 
-- The extension UI is in Vietnamese only. The built-in style profiles are written for Vietnamese viewers; edit them when translating into another language.
+- The settings page and popup are in English or Vietnamese (switch at the top of the settings page); the on-player status text is still Vietnamese only. The built-in style profiles are written for Vietnamese viewers; edit them when translating into another language.
 - Bilibili AI subtitles require being logged in. Without login the extension falls back to audio.
 - Speech accuracy depends on Whisper. Music, heavy background noise and overlapping speakers reduce quality.
 - Subtitle timing comes from Whisper's segment timestamps, spread across split lines by character count. On noisy videos (games, loud music) lines can be 1–2 s early or late. Speech-to-text models that return only text (no timestamps), such as SenseVoice or `gpt-4o-transcribe`, are not supported.

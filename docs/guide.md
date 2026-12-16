@@ -7,7 +7,7 @@ A Chrome/Edge extension that shows translated subtitles on bilibili.com videos, 
 - **The video has Bilibili subtitles** (CC or AI): the extension translates them. If there is already a human-made track in your target language, it shows that track directly without translating.
 - **The video has no subtitles**: the extension prefetches the audio, transcribes it with a speech-to-text model, then translates it with an LLM. It stays about 90 seconds ahead of where you are watching.
 
-The extension's own interface (popup, settings, status messages) is in Vietnamese. This guide gives an English gloss next to every label.
+The interface (settings page, popup and the text on the player) is in English. You can switch it to Tiếng Việt in the settings.
 
 Contents:
 
@@ -37,7 +37,7 @@ Then load it into your browser:
 1. Open `chrome://extensions` (Edge: `edge://extensions`).
 2. Turn on **Developer mode** in the top corner.
 3. Click **Load unpacked** and select the `dist/` folder you just built.
-4. The extension's settings page opens automatically. It follows your browser language; switch between English and Tiếng Việt in the box at its top-right corner. Continue with step 2.
+4. The extension's settings page opens automatically. Continue with step 2.
 
 Pin the extension icon to the toolbar (puzzle-piece icon, then the pin) so the popup is one click away.
 
@@ -79,7 +79,7 @@ This is the default. You only paste your Groq key.
 | Translate (LLM): main / fallback | `qwen/qwen3.8-27b` / `openai/gpt-oss-20b` |
 | Listen (speech-to-text): main / fallback | `whisper-large-v3` / `whisper-large-v3-turbo` |
 
-Groq's free tier transcribes about 6 hours of video per day. Groq's translation models have daily token limits, so heavy viewing may show "Hết quota dịch" (translation quota exhausted).
+Groq's free tier transcribes about 6 hours of video per day. Groq's translation models have daily token limits, so heavy viewing may show "Translation quota used up, retrying later".
 
 ### Setup B: Groq for speech, OpenRouter for translation (recommended)
 
@@ -117,6 +117,7 @@ Speech-to-text then costs about $0.02–0.05 per hour of video.
 - **Spoken language**: keep "Mandarin". Choose "Auto-detect" only for videos in Cantonese, Japanese, etc.
 - **Subtitles**: "Bilingual" (translation plus the original line) or "Translation only".
 - **Font size**, in px.
+- **Interface language**: the box in the top-right corner of the settings page. English by default; Tiếng Việt is also available. It changes the settings page, the popup and the text on the player.
 
 The extension always turns reasoning off, or down to the lowest level the model allows, so subtitles arrive quickly. There is nothing to configure.
 
@@ -130,19 +131,19 @@ Open any `bilibili.com/video/BV...` page. Paths with a locale such as `/en/video
 
 ![Translated subtitles on a Bilibili video](images/player-en.png)
 
-The top-right corner of the player has three things: the status line, the **↻ Dịch lại** (Re-translate) button (see [section 6](#6-re-translate-a-video)) and the **language picker**. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
+The top-right corner of the player has three things: the status line, the **↻ Re-translate** button (see [section 6](#6-re-translate-a-video)) and the **language picker**. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
 
 **Status line**:
 
 | Status | Meaning |
 |---|---|
-| `Đang chuẩn bị…` | Preparing: loading video info and existing subtitles |
-| `Đang nghe…` | Listening: sending audio to speech-to-text |
-| `Đang dịch…` | Translating |
-| `Trước 45s` | Subtitles are ready 45 seconds ahead of you; all good |
-| `Hết quota nghe hôm nay` | Speech-to-text quota used up for today (see [Troubleshooting](#7-troubleshooting)) |
-| `Hết quota dịch, thử lại sau` | The translation model is rate-limited; the extension retries after a minute |
-| `Lỗi: Kiểm tra API key hoặc model (HTTP …)` | Error: wrong or expired key, or the model name does not exist |
+| `Preparing…` | Loading video info and existing subtitles |
+| `Listening…` | Sending audio to speech-to-text |
+| `Translating…` | Translating |
+| `45s ahead` | Subtitles are ready 45 seconds ahead of you; all good |
+| `Speech-to-text quota used up for today` | See [Troubleshooting](#7-troubleshooting) |
+| `Translation quota used up, retrying later` | The translation model is rate-limited; the extension retries after a minute |
+| `Translation: …` / `Speech-to-text: …` | An error in that part; the message says what went wrong (see [Troubleshooting](#7-troubleshooting)) |
 
 **Popup** (click the extension icon):
 
@@ -159,7 +160,7 @@ The top-right corner of the player has three things: the status line, the **↻ 
 
 ## 5. Style and glossary
 
-Each **style profile** has a name, style instructions and a glossary. Four come built in: Tự nhiên (natural), Trẻ trung (young), Trang trọng (formal) and Game. Add or edit profiles under **Style profiles** in the settings, and click **Make default** to choose the profile used for every video.
+Each **style profile** has a name, style instructions and a glossary. Four come built in, written in Vietnamese for Vietnamese viewers: Tự nhiên (natural), Trẻ trung (young), Trang trọng (formal) and Game. Add or edit profiles under **Style profiles** in the settings, and click **Make default** to choose the profile used for every video.
 
 **Style instructions** are a few sentences describing how to translate, written as you would brief a human translator. They can be in any language; translations always come out in the language chosen in **Translate to**. For example, when translating into English:
 
@@ -183,7 +184,7 @@ The extension translates in batches of about 40 lines. Each batch is sent with t
 Subtitles for videos you have watched are stored in your browser, so reopening a video costs no quota.
 
 - **Changing the style or the target language** re-translates automatically without transcribing the audio again. Switching back reuses the earlier translation.
-- **Changing the model** keeps existing translations. To redo a video, click **↻ Dịch lại** (Re-translate) in the top-right corner of the player. It deletes the stored subtitles for that video, then transcribes and translates it again with the current models and style.
+- **Changing the model** keeps existing translations. To redo a video, click **↻ Re-translate** in the top-right corner of the player. It deletes the stored subtitles for that video, then transcribes and translates it again with the current models and style.
 
 Each click on ↻ uses that video's speech-to-text quota again.
 
@@ -203,22 +204,31 @@ Check in order:
 If it still does not work, reload the page.
 
 **Subtitles appear too early or too late.**
-Timestamps come from the speech-to-text model. On noisy videos (games, loud music), being 1–2 seconds off is normal. The extension splits long segments into short lines. If the video was processed by an older version of the extension, click **↻ Dịch lại** to redo it with the new splitting.
+Timestamps come from the speech-to-text model. On noisy videos (games, loud music), being 1–2 seconds off is normal. The extension splits long segments into short lines. If the video was processed by an older version of the extension, click **↻ Re-translate** to redo it with the new splitting.
 
-**`Hết quota nghe hôm nay` (speech-to-text quota used up).**
+**`Speech-to-text quota used up for today`.**
 Groq's free tier allows about 8 hours of audio per day. You can wait until the next day, or move speech-to-text to OpenRouter with `openai/whisper-large-v3-turbo` (see [Setup C](#setup-c-openrouter-only)).
 
-**`Hết quota dịch, thử lại sau` (translation quota exhausted).**
+**`Translation quota used up, retrying later`.**
 The translation model is rate-limited. The extension switches to the fallback model and retries. If this happens often, move translation to OpenRouter (see [Setup B](#setup-b-groq-for-speech-openrouter-for-translation-recommended)). OpenRouter's `:free` models are sometimes overloaded too; set a cheap paid model as the fallback.
 
-**`Lỗi: Kiểm tra API key hoặc model (HTTP 401/403/404)`.**
-The key is wrong or revoked, or the model name does not exist at that provider. Open the settings and pick a model from the suggestions.
+**Error messages on the player.** Each one starts with the part that failed, `Translation:` or `Speech-to-text:`, so you know which connection and model to check.
+
+| Message | What to do |
+|---|---|
+| `API key rejected (HTTP 401)` | The key is wrong or revoked. Paste a new key in the settings. |
+| `out of credits at the provider (HTTP 402)` | Top up your account at the provider, or switch to a free model. |
+| `this key is not allowed to use <model> (HTTP 403)` | Your account cannot use that model. Pick another one. |
+| `model <model> is no longer available` | The provider removed the model, or the name is wrong. Pick a model from the suggestions in the settings. |
+| `provider error (HTTP 5xx), retrying` | A problem on the provider's side. The extension retries by itself. |
+
+If the main model is no longer available, the extension switches to the fallback model on its own and shows nothing. The message appears only when no model is left.
 
 **The video has AI subtitles but the extension still transcribes the audio.**
 Bilibili shows AI subtitles only to logged-in users. Log in to bilibili.com and reload the page.
 
 **Character names are translated inconsistently.**
-Add them to the **Glossary** of the profile you use, then click **↻ Dịch lại**.
+Add them to the **Glossary** of the profile you use, then click **↻ Re-translate**.
 
 **Translations come out in the wrong language.**
 Check **Translate to**. If you typed a custom language name, use its common English or native name, for example `Italiano` or `Italian`.

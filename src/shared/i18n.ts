@@ -1,7 +1,7 @@
 /**
- * Ngôn ngữ giao diện cho trang cài đặt và popup. Chọn trong trang cài đặt, lưu ở localStorage
- * (options và popup cùng origin extension); mặc định theo ngôn ngữ trình duyệt.
- * Thêm ngôn ngữ: thêm một entry vào UI_LANGS và một bảng vào DICT; key thiếu sẽ rơi về tiếng Anh.
+ * Ngôn ngữ giao diện (trang cài đặt, popup, chữ trên player). Lưu trong Settings.uiLang, mặc định English;
+ * mỗi trang đọc settings rồi gọi setUiLang. Thêm ngôn ngữ: thêm một entry vào UI_LANGS và một bảng vào DICT;
+ * key thiếu sẽ rơi về tiếng Anh.
  */
 export const UI_LANGS = [
   { code: 'en', name: 'English' },
@@ -73,6 +73,25 @@ const en = {
   followDefault: 'Default ({name})',
   saveHint: '“Save” edits profile “{name}” (used by every video that uses it).',
   customProfile: 'Custom {n}',
+  // player
+  preparing: 'Preparing…',
+  listening: 'Listening…',
+  ahead: '{s}s ahead',
+  sttQuota: 'Speech-to-text quota used up for today',
+  trQuota: 'Translation quota used up, retrying later',
+  taskStt: 'Speech-to-text',
+  taskTr: 'Translation',
+  errKey: '{task}: API key rejected (HTTP {status}). Check the key in Settings.',
+  errCredit: '{task}: out of credits at the provider (HTTP 402)',
+  errDenied: '{task}: this key is not allowed to use {model} (HTTP 403)',
+  errModel: '{task}: model {model} is no longer available. Pick another model in Settings.',
+  errServer: '{task}: provider error (HTTP {status}), retrying',
+  sttError: 'Speech-to-text error: {err}',
+  trError: 'Translation error: {err}',
+  trTimeout: 'Translation error: timed out',
+  redo: '↻ Re-translate',
+  redoTitle: "Drop this video's saved subtitles, then transcribe and translate it again with the current model and style",
+  subLang: 'Subtitle language',
 }
 type Key = keyof typeof en
 
@@ -139,26 +158,39 @@ const vi: Partial<Record<Key, string>> = {
   followDefault: 'Theo mặc định ({name})',
   saveHint: '“Lưu” sửa profile “{name}” (mọi video dùng nó).',
   customProfile: 'Tùy chỉnh {n}',
+  preparing: 'Đang chuẩn bị…',
+  listening: 'Đang nghe…',
+  ahead: 'Trước {s}s',
+  sttQuota: 'Hết quota nghe hôm nay',
+  trQuota: 'Hết quota dịch, thử lại sau',
+  taskStt: 'Nghe',
+  taskTr: 'Dịch',
+  errKey: '{task}: API key bị từ chối (HTTP {status}). Kiểm tra key trong Cài đặt.',
+  errCredit: '{task}: tài khoản nhà cung cấp hết tiền (HTTP 402)',
+  errDenied: '{task}: key này không được dùng {model} (HTTP 403)',
+  errModel: '{task}: model {model} không còn dùng được. Chọn model khác trong Cài đặt.',
+  errServer: '{task}: nhà cung cấp đang lỗi (HTTP {status}), đang thử lại',
+  sttError: 'Lỗi nghe: {err}',
+  trError: 'Lỗi dịch: {err}',
+  trTimeout: 'Lỗi dịch: quá thời gian',
+  redo: '↻ Dịch lại',
+  redoTitle: 'Bỏ phụ đề đã lưu của video này, nghe và dịch lại bằng model, văn phong hiện tại',
+  subLang: 'Ngôn ngữ phụ đề',
 }
 
 const DICT: Record<UiLang, Partial<Record<Key, string>>> = { en, vi }
-const STORE = 'uiLang'
-
 const isUiLang = (v: unknown): v is UiLang => UI_LANGS.some((l) => l.code === v)
+let current: UiLang = 'en'
 
-export function uiLang(): UiLang {
-  const saved = globalThis.localStorage?.getItem(STORE)
-  if (isUiLang(saved)) return saved
-  const nav = (globalThis.navigator?.language ?? '').slice(0, 2)
-  return isUiLang(nav) ? nav : 'en'
-}
+export const uiLang = (): UiLang => current
 
-export function setUiLang(code: string) {
-  if (isUiLang(code)) localStorage.setItem(STORE, code)
+/** Mã lạ hoặc thiếu thì về English. */
+export function setUiLang(code: string | undefined) {
+  current = isUiLang(code) ? code : 'en'
 }
 
 export function t(key: Key, vars: Record<string, string | number> = {}): string {
-  const s = DICT[uiLang()][key] ?? en[key]
+  const s = DICT[current][key] ?? en[key]
   return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 }
 
@@ -166,5 +198,5 @@ export function t(key: Key, vars: Record<string, string | number> = {}): string 
 export function applyI18n(root: ParentNode = document) {
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) el.textContent = t(el.dataset.i18n as Key)
   for (const el of root.querySelectorAll<HTMLInputElement>('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh as Key)
-  document.documentElement.lang = uiLang()
+  document.documentElement.lang = current
 }

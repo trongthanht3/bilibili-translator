@@ -1,13 +1,14 @@
 import { endpointFor, loadSettings, newProfileId, profileFor, saveSettings, setVideoProfile } from '../shared/settings'
-import { applyI18n, t } from '../shared/i18n'
+import { applyI18n, setUiLang, t } from '../shared/i18n'
 import type { Settings } from '../shared/types'
 
 const MAX_DISABLED = 500
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
 async function main() {
-  applyI18n()
   const s = await loadSettings()
+  setUiLang(s.uiLang)
+  applyI18n()
   const enabled = $<HTMLInputElement>('enabled')
   enabled.checked = s.enabled
   enabled.addEventListener('change', () => saveSettings({ enabled: enabled.checked }))

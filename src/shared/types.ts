@@ -61,6 +61,8 @@ export interface Settings {
   targetLang: string
   displayMode: DisplayMode
   fontSize: number
+  /** Ngôn ngữ giao diện (UI_LANGS trong i18n.ts). */
+  uiLang: string
   /** Profile văn phong (tên, hướng dẫn văn phong, bảng thuật ngữ). */
   profiles: StyleProfile[]
   defaultProfileId: string

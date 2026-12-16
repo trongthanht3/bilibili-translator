@@ -35,7 +35,7 @@ Sau đó nạp vào trình duyệt:
 1. Mở `chrome://extensions` (Edge: `edge://extensions`).
 2. Bật **Developer mode** (Chế độ dành cho nhà phát triển) ở góc trên.
 3. Bấm **Load unpacked** (Tải tiện ích đã giải nén) và chọn thư mục `dist/` vừa build.
-4. Trang **Cài đặt** của extension tự mở. Trang này theo ngôn ngữ trình duyệt; đổi giữa Tiếng Việt và English ở ô góc trên bên phải. Làm tiếp bước 2.
+4. Trang cài đặt của extension tự mở, giao diện mặc định là tiếng Anh. Chọn **Tiếng Việt** ở ô góc trên bên phải để chuyển trang cài đặt, popup và chữ trên player sang tiếng Việt. Hướng dẫn này dùng tên các mục bằng tiếng Việt. Làm tiếp bước 2.
 
 Nên ghim icon extension lên thanh công cụ (biểu tượng mảnh ghép → ghim) để mở popup nhanh.
 
@@ -58,7 +58,7 @@ Extension không có máy chủ riêng. Nó gọi thẳng tới nhà cung cấp 
 
 ## 3. Chọn cấu hình
 
-<img src="images/options.png" alt="Trang Cài đặt" width="560">
+<img src="images/options-vi.png" alt="Trang Cài đặt" width="560">
 
 Mọi cài đặt đều tự lưu. Trong **Cài đặt**, mục **Kết nối** là kết nối chung. Phần thu gọn **Kết nối riêng cho dịch / nghe (tùy chọn)** cho phép dùng nhà cung cấp khác cho từng việc. Các ô model gợi ý danh sách model lấy từ nhà cung cấp, và bạn vẫn gõ tên bất kỳ được.
 
@@ -108,6 +108,7 @@ Cách này tốn khoảng 0,02–0,05 USD tiền nghe cho mỗi giờ video.
 - **Ngôn ngữ nói**: để "Tiếng Phổ thông". Chỉ chọn "Tự nhận diện" khi video nói tiếng Quảng, tiếng Nhật…
 - **Kiểu phụ đề**: song ngữ (bản dịch kèm câu gốc) hoặc chỉ bản dịch.
 - **Cỡ chữ**: tính bằng px.
+- **Ngôn ngữ giao diện**: ô ở góc trên bên phải trang cài đặt, mặc định English. Đổi ở đây thì trang cài đặt, popup và chữ trên player đổi theo.
 
 Extension luôn tắt hoặc giảm reasoning của model xuống mức thấp nhất mà model cho phép, để phụ đề ra nhanh. Bạn không cần chỉnh gì.
 
@@ -119,7 +120,7 @@ Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/v
 - Câu chưa dịch kịp thì tạm hiện câu gốc tiếng Trung, dịch xong sẽ tự thay.
 - Extension không bao giờ tự dừng video. Nó chỉ bắt đầu xử lý khi tab đang hiện và video đã thực sự phát khoảng 2 giây, nên mở tab nền không tốn quota.
 
-![Phụ đề đã dịch trên video Bilibili (ảnh đang chọn English)](images/player-en.png)
+![Phụ đề đã dịch trên video Bilibili](images/player-vi.png)
 
 Góc trên bên phải của player có ba thứ: dòng trạng thái, nút **↻ Dịch lại** (xem [mục 6](#6-dịch-lại-một-video)) và **ô chọn ngôn ngữ**. Chọn ngôn ngữ khác ở đây là video đang xem được dịch lại ngay mà không phải nghe lại, và ngôn ngữ đó được lưu làm ngôn ngữ mặc định. Ngôn ngữ bạn tự gõ trong Cài đặt cũng hiện trong danh sách này.
 
@@ -133,11 +134,11 @@ Góc trên bên phải của player có ba thứ: dòng trạng thái, nút **�
 | `Trước 45s` | Đã có phụ đề trước chỗ đang xem 45 giây, mọi thứ ổn |
 | `Hết quota nghe hôm nay` | Hết hạn mức nghe của nhà cung cấp (xem [Xử lý sự cố](#7-xử-lý-sự-cố)) |
 | `Hết quota dịch, thử lại sau` | Model dịch đang bị giới hạn; extension tự thử lại sau 1 phút |
-| `Lỗi: Kiểm tra API key hoặc model (HTTP …)` | Key sai, hết hạn, hoặc tên model không tồn tại |
+| `Dịch: …` / `Nghe: …` | Lỗi ở phần đó; câu báo nói rõ lỗi gì (xem [Xử lý sự cố](#7-xử-lý-sự-cố)) |
 
 **Popup** (bấm icon extension):
 
-<img src="images/popup.png" alt="Popup của extension" width="300">
+<img src="images/popup-vi.png" alt="Popup của extension" width="300">
 
 
 - **Bật dịch**: bật/tắt toàn bộ extension.
@@ -206,8 +207,17 @@ Free tier của Groq có giới hạn khoảng 8 giờ âm thanh mỗi ngày. B�
 **`Hết quota dịch, thử lại sau`.**
 Model dịch bị giới hạn tốc độ. Extension tự đổi sang model dự phòng và thử lại. Nếu gặp thường xuyên, chuyển phần dịch sang OpenRouter (xem [Cách B](#cách-b-groq-để-nghe-openrouter-để-dịch-khuyên-dùng)). Model `:free` của OpenRouter cũng có lúc quá tải; khi đó đặt một model trả phí rẻ làm dự phòng.
 
-**`Lỗi: Kiểm tra API key hoặc model (HTTP 401/403/404)`.**
-Key sai, key đã bị thu hồi, hoặc tên model không tồn tại trên nhà cung cấp đó. Mở Cài đặt và chọn model từ danh sách gợi ý.
+**Các thông báo lỗi trên player.** Mỗi câu bắt đầu bằng phần bị lỗi, `Dịch:` hoặc `Nghe:`, để biết cần kiểm tra kết nối và model nào.
+
+| Thông báo | Cách xử lý |
+|---|---|
+| `API key bị từ chối (HTTP 401)` | Key sai hoặc đã bị thu hồi. Dán key mới trong Cài đặt. |
+| `tài khoản nhà cung cấp hết tiền (HTTP 402)` | Nạp thêm tiền ở nhà cung cấp, hoặc đổi sang model miễn phí. |
+| `key này không được dùng <model> (HTTP 403)` | Tài khoản không được dùng model đó. Chọn model khác. |
+| `model <model> không còn dùng được` | Nhà cung cấp đã gỡ model, hoặc gõ sai tên. Chọn model trong danh sách gợi ý ở Cài đặt. |
+| `nhà cung cấp đang lỗi (HTTP 5xx), đang thử lại` | Lỗi phía nhà cung cấp. Extension tự thử lại. |
+
+Nếu model chính không còn, extension tự chuyển sang model dự phòng và không báo gì. Thông báo chỉ hiện khi không còn model nào dùng được.
 
 **Video có phụ đề AI nhưng extension vẫn phải nghe.**
 Phụ đề AI của Bilibili chỉ hiện khi bạn đã đăng nhập bilibili.com. Đăng nhập rồi tải lại trang.

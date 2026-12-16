@@ -1,5 +1,5 @@
 import { isSttModel, listModels } from '../background/groq'
-import { UI_LANGS, applyI18n, setUiLang, t, uiLang } from '../shared/i18n'
+import { UI_LANGS, applyI18n, setUiLang, t } from '../shared/i18n'
 import type { TestStyleResult } from '../shared/messages'
 import { DEFAULT_TARGET_LANG, TARGET_LANGUAGES, endpointFor, loadSettings, newProfileId, saveSettings } from '../shared/settings'
 import type { Settings, StyleProfile } from '../shared/types'
@@ -69,11 +69,12 @@ async function loadModelLists() {
 /** Chữ phụ thuộc trạng thái (nút Hiện/Ẩn, ★ mặc định…) do từng chỗ tự vẽ lại qua relabel. */
 const relabel: (() => void)[] = []
 
-function setupUiLang() {
+function setupUiLang(s: Settings) {
+  setUiLang(s.uiLang)
   const sel = $<HTMLSelectElement>('uiLang')
   sel.title = t('uiLang')
   sel.replaceChildren(...UI_LANGS.map((l) => Object.assign(document.createElement('option'), { value: l.code, textContent: l.name })))
-  sel.value = uiLang()
+  sel.value = s.uiLang
   const paint = () => {
     applyI18n()
     document.title = `${t('settingsTitle')} · ${t('appName')}`
@@ -83,13 +84,14 @@ function setupUiLang() {
   sel.addEventListener('change', () => {
     setUiLang(sel.value)
     paint()
+    void save({ uiLang: sel.value })
   })
   paint()
 }
 
 async function main() {
-  setupUiLang()
   const s = await loadSettings()
+  setupUiLang(s)
 
   const url = (v: string) => v.replace(/\/+$/, '')
   const reload = () => void loadModelLists()

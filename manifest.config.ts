@@ -3,9 +3,9 @@ import { VIDEO_PAGES } from './src/shared/pages.ts'
 
 export default defineManifest({
   manifest_version: 3,
-  name: 'Bilibili Dịch Phụ Đề',
+  name: 'Bilibili Subtitle Translator',
   version: '0.1.0',
-  description: 'Dịch video Bilibili sang tiếng Việt: dùng sub của Bilibili hoặc tự nghe âm thanh.',
+  description: 'Translated subtitles for Bilibili videos, from Bilibili subtitles or by listening to the audio.',
   permissions: ['storage', 'activeTab'],
   host_permissions: ['https://api.groq.com/*'],
   background: { service_worker: 'src/background/service-worker.ts', type: 'module' },

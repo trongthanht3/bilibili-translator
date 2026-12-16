@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { TARGET_LANGUAGES } from '../shared/settings'
 import type { Cue, DisplayMode } from '../shared/types'
 
@@ -39,6 +40,7 @@ export class Overlay {
   private zh: HTMLDivElement
   private status: HTMLDivElement
   private lang: HTMLSelectElement | null = null
+  private redo: HTMLButtonElement | null = null
   private last = ''
 
   /** onRetranslate: bấm nút "Dịch lại" trên player. onLanguage: chọn ngôn ngữ đích trên player. */
@@ -70,8 +72,7 @@ export class Overlay {
     if (onRetranslate) {
       const redo = document.createElement('button')
       redo.className = 'redo'
-      redo.textContent = '↻ Dịch lại'
-      redo.title = 'Bỏ phụ đề đã lưu của video này, nghe và dịch lại bằng model, văn phong hiện tại'
+      this.redo = redo
       shield(redo)
       redo.addEventListener('click', () => onRetranslate())
       bar.append(redo)
@@ -79,13 +80,13 @@ export class Overlay {
     if (onLanguage) {
       const sel = document.createElement('select')
       sel.className = 'lang'
-      sel.title = 'Ngôn ngữ phụ đề (subtitle language)'
       sel.append(...TARGET_LANGUAGES.map((l) => option(l.name)))
       shield(sel)
       sel.addEventListener('change', () => onLanguage(sel.value))
       this.lang = sel
       bar.append(sel)
     }
+    this.relabel()
     shadow.append(style, wrap, bar)
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
     host.appendChild(this.root)
@@ -106,6 +107,15 @@ export class Overlay {
   }
 
   /** Ngôn ngữ đang dùng; tên tự gõ trong Cài đặt (không có trong danh sách) được thêm vào để vẫn hiện đúng. */
+  /** Chữ của nút và tooltip theo ngôn ngữ giao diện hiện tại. */
+  relabel(): void {
+    if (this.redo) {
+      this.redo.textContent = t('redo')
+      this.redo.title = t('redoTitle')
+    }
+    if (this.lang) this.lang.title = t('subLang')
+  }
+
   setLanguage(name: string): void {
     const sel = this.lang
     if (!sel) return

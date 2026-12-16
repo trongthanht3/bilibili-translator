@@ -131,7 +131,7 @@ describe('Session', () => {
     await play(3)
     const calls = deps.sw.stt.mock.calls.length
     expect(calls).toBeGreaterThan(0)
-    expect(status).toContain('Hết quota nghe hôm nay')
+    expect(status).toContain('Speech-to-text quota used up for today')
     await play(3)
     expect(deps.sw.stt.mock.calls.length).toBe(calls)
   })
@@ -141,7 +141,7 @@ describe('Session', () => {
     await s.start()
     await play(3)
     const calls = deps.sw.stt.mock.calls.length
-    expect(status.some((x) => x?.includes('Kiểm tra API key'))).toBe(true)
+    expect(status).toContain('Speech-to-text: API key rejected (HTTP 401). Check the key in Settings.')
     await play(10)
     expect(deps.sw.stt.mock.calls.length).toBe(calls)
   }, 15000)
@@ -152,7 +152,7 @@ describe('Session', () => {
     await play(40)
     // 3 s → 6 s → 12 s → 24 s: tối đa vài lượt (mỗi lượt ≤ 2 request) trong 40 s, thay vì ~26 lượt.
     expect(deps.sw.stt.mock.calls.length).toBeLessThanOrEqual(10)
-    expect(status.some((x) => x?.startsWith('Lỗi nghe'))).toBe(true)
+    expect(status.some((x) => x === 'Speech-to-text: provider error (HTTP 500), retrying')).toBe(true)
   }, 30000)
 
   it('skips a chunk after 3 failures (final review I2)', async () => {
@@ -176,7 +176,18 @@ describe('Session', () => {
     await s.start()
     await play(10)
     expect(deps.sw.translate).toHaveBeenCalledTimes(1)
-    expect(status.some((x) => x?.includes('Kiểm tra API key'))).toBe(true)
+    expect(status.some((x) => x?.startsWith('Translation: API key rejected'))).toBe(true)
+  }, 15000)
+
+  it('names the model when it is no longer available, and stops', async () => {
+    const { s, deps, play, status } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }, { id: '300', start: 3, end: 4, zh: '再见' }] })
+    deps.sw.translate.mockImplementation(async () => {
+      throw Object.assign(new Error('HTTP 404: No endpoints found'), { status: 404, model: 'old/model' })
+    })
+    await s.start()
+    await play(10)
+    expect(deps.sw.translate).toHaveBeenCalledTimes(1)
+    expect(status).toContain('Translation: model old/model is no longer available. Pick another model in Settings.')
   }, 15000)
 
   it('applies display changes without restarting (final review I3)', async () => {

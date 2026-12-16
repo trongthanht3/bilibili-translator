@@ -2,6 +2,7 @@
 import { TRANSLATE_PORT, type SttResult, type SwRequest, type TranslateMsg, type TranslateReq } from '../shared/messages'
 import { needsRestart, videoKey } from '../shared/settings'
 import type { AudioTrack, Cue, Fragment, PublicSettings, Settings, VideoInfo } from '../shared/types'
+import { setUiLang } from '../shared/i18n'
 import { callMain, onMainEvent } from './bridge'
 import { Overlay, findPlayerHost } from './overlay'
 import { Session, type SessionDeps } from './session'
@@ -18,19 +19,19 @@ function translateViaPort(req: TranslateReq, onLine: (id: string, vi: string) =>
     if (signal.aborted) return reject(new Error('aborted'))
     const port = chrome.runtime.connect({ name: TRANSLATE_PORT })
     let settled = false
-    const finish = (err?: string) => {
+    const finish = (err?: string, extra?: { status?: number; model?: string }) => {
       if (settled) return
       settled = true
       signal.removeEventListener('abort', onAbort)
       port.disconnect() // SW nhận onDisconnect → hủy stream tới Groq
-      err ? reject(new Error(err)) : resolve()
+      err ? reject(Object.assign(new Error(err), extra)) : resolve()
     }
     const onAbort = () => finish('aborted')
     signal.addEventListener('abort', onAbort)
     port.onMessage.addListener((m: TranslateMsg) => {
       if ('id' in m) onLine(m.id, m.vi)
       else if ('done' in m) finish()
-      else finish(m.error)
+      else finish(m.error, { status: m.status, model: m.model })
     })
     port.onDisconnect.addListener(() => finish('port closed'))
     port.postMessage(req)
@@ -83,7 +84,11 @@ async function switchTo(video: VideoInfo | null) {
     (lang) => void send({ type: 'setTargetLang', lang }),
   )
   overlay = ov
-  void send<PublicSettings>({ type: 'getSettings' }).then((s) => ov.setLanguage(s.targetLang), () => {})
+  void send<PublicSettings>({ type: 'getSettings' }).then((s) => {
+    setUiLang(s.uiLang)
+    ov.relabel()
+    ov.setLanguage(s.targetLang)
+  }, () => {})
   session = new Session(video, {
     main,
     sw,
@@ -133,6 +138,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes.settings || !current) return
   const oldS = changes.settings.oldValue as Partial<Settings> | undefined
   const newS = changes.settings.newValue as Settings
+  if (newS?.uiLang !== oldS?.uiLang) {
+    setUiLang(newS?.uiLang)
+    overlay?.relabel()
+  }
   if (needsRestart(oldS, newS, current.bvid)) void switchTo(current)
   else if (newS) session?.applyDisplay(newS.displayMode, newS.fontSize)
 })

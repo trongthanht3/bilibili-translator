@@ -1,4 +1,4 @@
-import { HttpError, ModelPool, QuotaError, withModelPool } from '../core/model-pool'
+import { HttpError, ModelPool, QuotaError, isModelGone, withModelPool } from '../core/model-pool'
 import { segmentsToCues } from '../core/segments'
 import { NumberedLineParser, buildTranslateBody } from '../core/translate'
 import type { CacheResult, SttResult, TranslateMsg, TranslateReq } from '../shared/messages'
@@ -68,7 +68,7 @@ export function createHandlers(deps: HandlerDeps) {
             for (const l of parser.push(d)) onLine(l.n, l.text)
           }
         } catch (e) {
-          const rejected = e instanceof HttpError && (e.status === 400 || e.status === 422)
+          const rejected = e instanceof HttpError && (e.status === 400 || e.status === 422) && !isModelGone(e.status, e.message)
           if (!rejected || lv + 1 >= ladder.length) throw e
           console.info('[BLT] model không nhận mức reasoning này, thử mức kế', model, JSON.stringify(ladder[lv]), e.message)
           continue
@@ -120,7 +120,8 @@ export function createHandlers(deps: HandlerDeps) {
         return { cues }
       } catch (e) {
         if (e instanceof QuotaError) return { error: 'quota', retryAt: e.retryAt }
-        return { error: 'http', status: e instanceof HttpError ? e.status : 0, message: String((e as Error)?.message ?? e) }
+        const h = e instanceof HttpError ? e : null
+        return { error: 'http', status: h?.status ?? 0, message: String((e as Error)?.message ?? e), model: h?.model }
       }
     },
 
@@ -143,7 +144,10 @@ export function createHandlers(deps: HandlerDeps) {
         emit({ done: true })
       } catch (e) {
         if (e instanceof QuotaError) emit({ error: 'quota' })
-        else emit({ error: String((e as Error)?.message ?? e) })
+        else {
+          const h = e instanceof HttpError ? e : null
+          emit({ error: String((e as Error)?.message ?? e), status: h?.status, model: h?.model })
+        }
       } finally {
         if (Object.keys(map).length) await deps.cache.addTranslations(req.key, promptHash(s), map)
       }
@@ -153,7 +157,7 @@ export function createHandlers(deps: HandlerDeps) {
       const s = { ...(await deps.getSettings()), styleText, glossary }
       let out = ''
       await translateLines(s, [STYLE_SAMPLE], { context: [] }, (_n, text) => (out = text))
-      if (!out) throw new HttpError(0, 'Model không trả về bản dịch', null)
+      if (!out) throw new HttpError(0, 'Model returned no translation', null)
       return out
     },
   }

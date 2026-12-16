@@ -9,7 +9,7 @@ export type SwRequest =
   | { type: 'clearVideo'; key: string }
   | { type: 'setTargetLang'; lang: string }
 
-export type SttResult = { cues: Cue[] } | { error: 'quota'; retryAt: number } | { error: 'http'; status: number; message: string }
+export type SttResult = { cues: Cue[] } | { error: 'quota'; retryAt: number } | { error: 'http'; status: number; message: string; model?: string }
 
 export interface CacheResult {
   cues: Cue[]
@@ -32,7 +32,7 @@ export interface TranslateReq {
   /** Tiêu đề video: cho model biết chủ đề, nhất là ở lô đầu khi chưa có ngữ cảnh. */
   title?: string
 }
-export type TranslateMsg = { id: string; vi: string } | { done: true } | { error: string }
+export type TranslateMsg = { id: string; vi: string } | { done: true } | { error: string; status?: number; model?: string }
 
 // MAIN ↔ isolated (window.postMessage)
 export interface MainRequest {

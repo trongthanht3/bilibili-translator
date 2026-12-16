@@ -4,8 +4,6 @@
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-**English** · [Tiếng Việt](README.vi.md)
-
 A Chrome / Edge extension that shows **real-time translated subtitles** on [bilibili.com](https://www.bilibili.com) videos, even when the video has no subtitles at all. It translates into Vietnamese by default, or into any language you choose.
 
 - **Video has Bilibili subtitles** (CC or AI-generated): the extension translates them directly.
@@ -16,8 +14,6 @@ It runs on the free tier of [Groq](https://console.groq.com) by default, and wor
 ![Translated subtitles on a Bilibili video, with the status, re-translate button and language picker in the top-right corner](docs/images/player-en.png)
 
 **User guide:** [English](docs/guide.md) · [Tiếng Việt](docs/huong-dan.md). It covers installation, getting API keys, recommended setups, troubleshooting and costs.
-
-> The extension's own UI (popup, settings, status messages) is in Vietnamese. The [English user guide](docs/guide.md) glosses every label.
 
 ## Table of contents
 
@@ -44,8 +40,9 @@ It runs on the free tier of [Groq](https://console.groq.com) by default, and wor
 - **Style profiles.** Each profile has a name, style instructions and a glossary. You can set a default profile and override it per video from the popup.
 - **Any target language.** Pick Vietnamese, English, Indonesian, Thai, Japanese, Korean, Spanish, Portuguese, French, German or Russian, or type any language name. If Bilibili already has a human-made track in that language, it is shown directly.
 - **Bilingual or translation-only display**, with an adjustable font size.
-- **Local cache (IndexedDB).** Reopening a video costs no quota. Changing the style re-translates the cached transcript without re-transcribing the audio (switching back reuses the earlier translation). Changing the model keeps existing translations; press **↻ Dịch lại** at the top right of the player to re-transcribe and re-translate the current video with the current models and style.
-- **Status indicator** in the player corner: listening, translating, how far ahead it is, and quota or error messages (shown in Vietnamese).
+- **Local cache (IndexedDB).** Reopening a video costs no quota. Changing the style re-translates the cached transcript without re-transcribing the audio (switching back reuses the earlier translation). Changing the model keeps existing translations; press **↻ Re-translate** at the top right of the player to re-transcribe and re-translate the current video with the current models and style.
+- **Status indicator** in the player corner: listening, translating, how far ahead it is, and quota or error messages.
+- **Interface in English or Vietnamese.** English by default; switch the settings page, popup and player text to Tiếng Việt from the settings page.
 
 ## How it works
 
@@ -92,7 +89,7 @@ Open any video at `bilibili.com/video/…`; locale paths such as `/en/video/…`
 
 The extension never pauses the video. It starts processing only once the tab is visible and the video has actually played for about 2 seconds.
 
-The top-right corner of the player shows the status, a **↻ Dịch lại** (re-translate) button and a **language picker**: choosing another language there re-translates the current video right away and becomes the default.
+The top-right corner of the player shows the status, a **↻ Re-translate** button and a **language picker**: choosing another language there re-translates the current video right away and becomes the default.
 
 **Popup** (click the extension icon):
 
@@ -120,9 +117,10 @@ All settings are on the options page (**Settings** in the popup), saved automati
 | Spoken language | Mandarin | Or auto-detect. |
 | Translate to | Tiếng Việt | Pick from the list or type any language name. |
 | Display | Bilingual, 22 px | Or translation only. |
-| Style profiles | Natural, Young, Formal, Game | Name, instructions and glossary (`UP主 = UP chủ`); one is the default (★). Use **Try style** to preview. |
+| Interface language | English | Or Tiếng Việt. Box in the top-right corner of the settings page. |
+| Style profiles | Tự nhiên, Trẻ trung, Trang trọng, Game | Written in Vietnamese. Name, instructions and glossary (`UP主 = UP chủ`); one is the default (★). Use **Try this style** to preview. |
 
-**Switching providers.** Set *Base URL*, the model names and the API key to any OpenAI-compatible provider that offers chat completions. Audio-based subtitles also need `/audio/transcriptions`. To mix providers (e.g. Groq Whisper for speech, another LLM for translation), open *Separate connection for translation / speech* in the **Connection** section, fill in the translation Base URL and key, and keep the main one for speech. Model fields suggest the models listed by each connection's `GET /models`; you can still type any name.
+**Switching providers.** Set *Base URL*, the model names and the API key to any OpenAI-compatible provider that offers chat completions. Audio-based subtitles also need `/audio/transcriptions`. To mix providers (e.g. Groq Whisper for speech, another LLM for translation), open *Separate connection for translating / listening* in the **Connection** section, fill in the translation Base URL and key, and keep the main one for speech. Model fields suggest the models listed by each connection's `GET /models`; you can still type any name.
 
 **Recommended setup:** speech-to-text on Groq (free), translation on OpenRouter (e.g. `meta/muse-ember-1.1:free`, `qwen/qwen3.8-flash` or `google/gemini-3.1-flash-lite`). Step-by-step instructions are in the [user guide](docs/guide.md#3-choose-a-setup).
 
@@ -146,7 +144,7 @@ Groq bills each request at a minimum of 10 s of audio. Check your provider's lim
 
 ## Limitations
 
-- The settings page and popup are in English or Vietnamese (switch at the top of the settings page); the on-player status text is still Vietnamese only. The built-in style profiles are written for Vietnamese viewers; edit them when translating into another language.
+- The interface is available in English and Vietnamese only. The built-in style profiles are written in Vietnamese for Vietnamese viewers; edit them when translating into another language.
 - Bilibili AI subtitles require being logged in. Without login the extension falls back to audio.
 - Speech accuracy depends on Whisper. Music, heavy background noise and overlapping speakers reduce quality.
 - Subtitle timing comes from Whisper's segment timestamps, spread across split lines by character count. On noisy videos (games, loud music) lines can be 1–2 s early or late. Speech-to-text models that return only text (no timestamps), such as SenseVoice or `gpt-4o-transcribe`, are not supported.
@@ -183,7 +181,7 @@ src/
   core/         pure logic with unit tests: sidx parser, scheduler, WBI signing,
                 segment filtering, SSE/numbered-line parser, model fallback pool
   popup/  options/             – extension UI
-  shared/       settings, types, message contracts
+  shared/       settings, types, message contracts, interface strings (i18n.ts)
 tests/          Vitest unit tests
 scripts/        smoke.mjs – Playwright end-to-end test
 docs/           user guides (guide.md, huong-dan.md), design spec and implementation plan
@@ -198,7 +196,7 @@ Issues and pull requests are welcome. Before opening a PR:
 2. Add or update unit tests for behavior changes. Logic in `src/core/` should stay pure and testable.
 3. Keep commits focused, using [Conventional Commits](https://www.conventionalcommits.org/) style (`feat:`, `fix:`, `test:`…).
 
-Ideas that would be welcome: translating the extension UI (i18n), a status message while waiting on rate limits, support for bangumi pages, and other STT/LLM providers presets.
+Ideas that would be welcome: more interface languages (one table in `src/shared/i18n.ts`), a status message while waiting on rate limits, support for bangumi pages, and other STT/LLM providers presets.
 
 ## License
 

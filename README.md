@@ -143,8 +143,9 @@ Groq bills each request at a minimum of 10 s of audio. Check your provider's lim
 ## Privacy
 
 - The extension only runs on Bilibili video pages and talks only to Bilibili and the API base URL you configure.
-- Audio chunks and subtitle text are sent to that API (Groq by default) for transcription and translation. Nothing else is collected and there is no analytics.
+- Audio chunks, a few video frames (OCR and video context) and subtitle text are sent to that API (Groq by default) for transcription and translation. Nothing else is collected and there is no analytics.
 - Transcripts and translations are cached locally in IndexedDB, and the oldest videos are pruned automatically.
+- Full policy: [PRIVACY.md](PRIVACY.md).
 
 ## Limitations
 

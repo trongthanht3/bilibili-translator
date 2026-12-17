@@ -58,17 +58,24 @@ Open source (MIT): https://github.com/trongthanht3/bilibili-translator
 
 ## Single purpose
 
-Show translated subtitles on Bilibili video pages.
+Shows translated subtitles on Bilibili video pages. The extension gets the original subtitles of the video being watched (from Bilibili's own subtitles, by transcribing the audio, or by reading the subtitles drawn in the video frames), translates them with the AI service the user configures, and displays them on the Bilibili player.
 
 ## Permission justifications
 
-- storage: Saves the user's settings (API key, models, target language, style profiles, subtitle position) in the browser.
-- activeTab: The popup reads the URL of the current tab to know whether it is a Bilibili video page and which video it is, so it can show per-video options.
-- Host permission (https://api.groq.com/*): The service worker calls the Groq API (the default provider) for speech-to-text and translation.
-- Content scripts on bilibili.com/video pages: Read the video's subtitle and media information and draw the translated subtitles on the player.
-- Remote code: No. All code is bundled in the package.
+**storage:** Saves the user's settings in the browser: their own API key and base URL, chosen models, target language, style profiles and subtitle position. Nothing is stored outside the browser.
+
+**activeTab:** The popup reads the URL of the current tab only when the user opens it, to tell whether it is a Bilibili video page and which video it is, so it can show the on/off switch and the style for that video.
+
+**Host permissions:** https://www.bilibili.com/video/* and https://www.bilibili.com/*/video/* (content scripts): read the video's subtitle and media information on the page and draw the translated subtitles on the player. The extension runs on no other site. https://api.groq.com/* : the default AI provider; the background service worker sends audio clips and subtitle text there for speech-to-text and translation, using the user's own API key.
+
+**Remote code:** No. All code is bundled in the package.
 
 ## Data usage (privacy practices form)
 
-- Collected: Authentication information (the user's own API key, stored locally, sent only to the API the user configures). Website content (audio, video frames and subtitle text of the current Bilibili video, sent to the configured API for transcription and translation).
-- Not sold to third parties. Not used for purposes unrelated to the single purpose. Not used for creditworthiness or lending.
+Tick:
+- Authentication information: the user's own API key, stored locally and sent only to the API the user configures.
+- Website content: audio, a few video frames, subtitle text and the title of the Bilibili video being watched, sent to the configured API for transcription and translation.
+
+Leave the other categories unticked. Certify all three statements.
+
+Privacy policy URL: https://github.com/trongthanht3/bilibili-translator/blob/main/PRIVACY.md

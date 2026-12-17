@@ -1,4 +1,4 @@
-import type { ChunkPlan, Cue, OcrSheets, SubSource, VideoInfo, Videoshot } from './types'
+import type { ChunkPlan, Cue, OcrSheets, SubLayout, SubSource, VideoInfo, Videoshot } from './types'
 
 // Isolated world → service worker (chrome.runtime.sendMessage)
 export type SwRequest =
@@ -10,6 +10,7 @@ export type SwRequest =
   | { type: 'clearVideo'; key: string }
   | { type: 'setTargetLang'; lang: string }
   | { type: 'setSource'; source: SubSource }
+  | { type: 'setSubLayout'; layout: Partial<SubLayout> }
 
 /** Kết quả một đoạn, từ nghe giọng nói hoặc đọc phụ đề trên hình (khi gửi kèm `ocr`). */
 export type SttResult = { cues: Cue[] } | { error: 'quota'; retryAt: number } | { error: 'http'; status: number; message: string; model?: string }

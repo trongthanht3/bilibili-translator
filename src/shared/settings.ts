@@ -49,6 +49,11 @@ export const DEFAULT_SETTINGS: Settings = {
   targetLang: DEFAULT_TARGET_LANG,
   displayMode: 'bilingual',
   fontSize: 22,
+  subX: 0.5,
+  subY: 0.14,
+  subLocked: false,
+  subBackdrop: false,
+  subBlur: 10,
   uiLang: 'en',
   profiles: (Object.entries(STYLE_PRESETS) as [string, { label: string; text: string }][]).map(([id, p]) => ({
     id,
@@ -197,7 +202,10 @@ export function endpointFor(s: EndpointSettings, kind: 'translate' | 'stt'): { b
 
 export function needsRestart(oldS: Partial<Settings> | undefined, newS: Partial<Settings>, bvid: string): boolean {
   if (!oldS) return true
-  for (const k of RESTART_KEYS) if (JSON.stringify(oldS[k]) !== JSON.stringify(newS[k])) return true
+  // Bản lưu cũ có thể thiếu khóa mới; thiếu = giá trị mặc định, không phải "đã đổi".
+  const full = (x: Partial<Settings>) => ({ ...DEFAULT_SETTINGS, ...x })
+  const [a, b] = [full(oldS), full(newS)]
+  for (const k of RESTART_KEYS) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) return true
   // Chỉ nội dung profile mà video này đang dùng mới quan trọng (đổi tên profile thì không).
   const style = (x: Partial<Settings>) => {
     const p = profileFor({ ...DEFAULT_SETTINGS, ...x }, bvid)

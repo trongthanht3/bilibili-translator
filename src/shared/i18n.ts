@@ -41,6 +41,12 @@ const en = {
   bilingual: 'Bilingual',
   translationOnly: 'Translation only',
   fontSize: 'Font size (px)',
+  subBackdrop: 'Blurred background behind subtitles',
+  subBlur: 'Background blur',
+  subBackdropHint: 'A dark, blurred box with some padding behind the subtitles: easier to read on bright scenes, and it hides the video\'s own subtitles if you place yours over them.',
+  subLockOpt: 'Lock subtitle position',
+  subLockHint: 'While unlocked, drag the subtitles on the player to move them; double-click them to put them back. The lock button is also on the player.',
+  subReset: 'Reset position',
   advanced: 'Advanced features',
   advancedHint: 'Optional, off by default. Each one adds a call to a multimodal model on the translation connection (for example OpenRouter), costs a little more, and is skipped silently if it fails.',
   videoContext: 'Video context',
@@ -111,6 +117,8 @@ const en = {
   redo: '↻ Re-translate',
   redoTitle: "Drop this video's saved subtitles, then transcribe and translate it again with the current model and style",
   subLang: 'Subtitle language',
+  subLocked: 'Subtitle position locked. Click to unlock and drag the subtitles.',
+  subUnlocked: 'Drag the subtitles to move them, double-click to reset. Click to lock.',
 }
 type Key = keyof typeof en
 
@@ -146,6 +154,12 @@ const vi: Partial<Record<Key, string>> = {
   bilingual: 'Song ngữ',
   translationOnly: 'Chỉ bản dịch',
   fontSize: 'Cỡ chữ (px)',
+  subBackdrop: 'Nền mờ sau phụ đề',
+  subBlur: 'Độ mờ của nền',
+  subBackdropHint: 'Một khung tối, làm mờ, có khoảng đệm sau phụ đề: dễ đọc hơn trên cảnh sáng, và che được phụ đề gốc của video nếu bạn đặt phụ đề lên đúng chỗ đó.',
+  subLockOpt: 'Khóa vị trí phụ đề',
+  subLockHint: 'Khi chưa khóa, kéo phụ đề trên player để đổi chỗ; double-click vào phụ đề để đưa về chỗ cũ. Nút khóa cũng có ngay trên player.',
+  subReset: 'Đặt lại vị trí',
   advanced: 'Tính năng nâng cao',
   advancedHint: 'Tùy chọn, mặc định tắt. Mỗi tính năng gọi thêm một model đa phương thức qua kết nối dịch (ví dụ OpenRouter), tốn thêm chút phí, lỗi thì tự bỏ qua.',
   videoContext: 'Bối cảnh video',
@@ -214,6 +228,8 @@ const vi: Partial<Record<Key, string>> = {
   redo: '↻ Dịch lại',
   redoTitle: 'Bỏ phụ đề đã lưu của video này, nghe và dịch lại bằng model, văn phong hiện tại',
   subLang: 'Ngôn ngữ phụ đề',
+  subLocked: 'Đã khóa vị trí phụ đề. Bấm để mở khóa rồi kéo phụ đề.',
+  subUnlocked: 'Kéo phụ đề để đổi chỗ, double-click để về chỗ cũ. Bấm để khóa.',
 }
 
 const DICT: Record<UiLang, Partial<Record<Key, string>>> = { en, vi }

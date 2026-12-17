@@ -113,6 +113,8 @@ Cách này tốn khoảng 0,02–0,05 USD tiền nghe cho mỗi giờ video.
 - **Ngôn ngữ nói**: để "Tiếng Phổ thông". Chỉ chọn "Tự nhận diện" khi video nói tiếng Quảng, tiếng Nhật…
 - **Kiểu phụ đề**: song ngữ (bản dịch kèm câu gốc) hoặc chỉ bản dịch.
 - **Cỡ chữ**: tính bằng px.
+- **Nền mờ sau phụ đề**: một khung tối, làm mờ, có khoảng đệm sau phụ đề. Dễ đọc hơn trên cảnh sáng, và che được phụ đề in sẵn của video nếu bạn kéo phụ đề của mình đè lên. Thanh **Độ mờ của nền** chỉnh mức làm mờ hình phía sau khung (từ không mờ tới rất mờ).
+- **Khóa vị trí phụ đề**: khi chưa khóa, kéo phụ đề tới chỗ nào trên player cũng được; double-click vào phụ đề để đưa về chỗ mặc định (hoặc bấm **Đặt lại vị trí**). Đã khóa thì click xuyên qua phụ đề xuống player. Nút khóa này cũng có ngay trên player.
 - **Ngôn ngữ giao diện**: ô ở góc trên bên phải trang cài đặt, mặc định English. Đổi ở đây thì trang cài đặt, popup và chữ trên player đổi theo.
 
 Extension luôn tắt hoặc giảm reasoning của model xuống mức thấp nhất mà model cho phép, để phụ đề ra nhanh. Bạn không cần chỉnh gì.
@@ -139,7 +141,7 @@ Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/v
 
 ![Phụ đề đã dịch trên video Bilibili](images/player-vi.png)
 
-Góc trên bên phải của player có bốn thứ: dòng trạng thái, nút **↻ Dịch lại** (xem [mục 6](#6-dịch-lại-một-video)), **nguồn phụ đề** (Nghe hoặc OCR, xem [Các ô khác](#các-ô-khác)) và **ô chọn ngôn ngữ**. Chọn ngôn ngữ khác ở đây là video đang xem được dịch lại ngay mà không phải nghe lại, và ngôn ngữ đó được lưu làm ngôn ngữ mặc định. Ngôn ngữ bạn tự gõ trong Cài đặt cũng hiện trong danh sách này.
+Góc trên bên phải của player có năm thứ: dòng trạng thái, nút **↻ Dịch lại** (xem [mục 6](#6-dịch-lại-một-video)), **nguồn phụ đề** (Nghe hoặc OCR, xem [Các ô khác](#các-ô-khác)), **ô chọn ngôn ngữ** và **nút khóa** vị trí phụ đề. Khi chưa khóa, kéo phụ đề để đổi chỗ (ví dụ đè lên phụ đề gốc của video, kết hợp với nền mờ); double-click vào phụ đề để đưa về chỗ cũ. Chọn ngôn ngữ khác ở đây là video đang xem được dịch lại ngay mà không phải nghe lại, và ngôn ngữ đó được lưu làm ngôn ngữ mặc định. Ngôn ngữ bạn tự gõ trong Cài đặt cũng hiện trong danh sách này.
 
 **Dòng trạng thái**:
 

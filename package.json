@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "package": "vite build && rm -f bilibili-translator-*.zip && cd dist && zip -qrX ../bilibili-translator-$npm_package_version.zip . -x '*.map' '.DS_Store'",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",

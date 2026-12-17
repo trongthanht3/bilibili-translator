@@ -1,6 +1,6 @@
 // Điểm vào isolated world: quản lý vòng đời Session theo video đang mở.
 import { TRANSLATE_PORT, type SttResult, type SwRequest, type TranslateMsg, type TranslateReq } from '../shared/messages'
-import { needsRestart, videoKey } from '../shared/settings'
+import { DEFAULT_SETTINGS, needsRestart, videoKey } from '../shared/settings'
 import type { AudioTrack, Cue, Fragment, PublicSettings, Settings, VideoInfo, Videoshot } from '../shared/types'
 import { setUiLang } from '../shared/i18n'
 import { callMain, onMainEvent } from './bridge'
@@ -87,6 +87,7 @@ async function switchTo(video: VideoInfo | null) {
     () => void retranslate(video),
     (lang) => void send({ type: 'setTargetLang', lang }),
     (source) => void send({ type: 'setSource', source }),
+    (layout) => void send({ type: 'setSubLayout', layout }),
   )
   overlay = ov
   void send<PublicSettings>({ type: 'getSettings' }).then((s) => {
@@ -94,6 +95,7 @@ async function switchTo(video: VideoInfo | null) {
     ov.relabel()
     ov.setLanguage(s.targetLang)
     ov.setSource(s.source)
+    ov.setLayout(s)
   }, () => {})
   session = new Session(video, {
     main,
@@ -151,5 +153,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
     overlay?.relabel()
   }
   if (needsRestart(oldS, newS, current.bvid)) void switchTo(current)
-  else if (newS) session?.applyDisplay(newS.displayMode, newS.fontSize)
+  else if (newS) {
+    session?.applyDisplay(newS.displayMode, newS.fontSize)
+    overlay?.setLayout({ ...DEFAULT_SETTINGS, ...newS }) // bản lưu cũ có thể thiếu khóa mới
+  }
 })

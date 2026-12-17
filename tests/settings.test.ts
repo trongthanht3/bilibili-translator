@@ -83,6 +83,11 @@ describe('needsRestart (final review I3)', () => {
   it('ignores display-only changes', () => {
     expect(needsRestart(base, { ...base, fontSize: 30, displayMode: 'vi' }, 'BV1')).toBe(false)
   })
+  it('ignores moving or locking the subtitles, and keys an older saved copy lacked', () => {
+    expect(needsRestart(base, { ...base, subX: 0.3, subY: 0.05, subLocked: true, subBackdrop: true }, 'BV1')).toBe(false)
+    const { ocrModel: _o, source: _s, ...old } = base
+    expect(needsRestart(old, { ...base, subY: 0.1 }, 'BV1')).toBe(false)
+  })
   it('ignores disabling another video', () => {
     expect(needsRestart(base, { ...base, disabledVideos: ['BV9'] }, 'BV1')).toBe(false)
   })

@@ -34,6 +34,15 @@ chrome.runtime.onMessage.addListener((msg: SwRequest, _sender, sendResponse) => 
         return saveSettings({ targetLang: String(msg.lang ?? '').trim().slice(0, 40) || DEFAULT_TARGET_LANG })
       case 'setSource':
         return saveSettings({ source: msg.source === 'ocr' ? 'ocr' : 'speech' })
+      case 'setSubLayout': {
+        // Từ player: chỉ nhận đúng các trường này, số kẹp trong khung.
+        const l = msg.layout ?? {}
+        const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : undefined)
+        const patch = Object.fromEntries(
+          Object.entries({ subX: num(l.subX), subY: num(l.subY), subLocked: typeof l.subLocked === 'boolean' ? l.subLocked : undefined }).filter(([, v]) => v !== undefined),
+        )
+        return saveSettings(patch)
+      }
       case 'testStyle':
         try {
           return { vi: await h.testStyle(msg.styleText, msg.glossary) }

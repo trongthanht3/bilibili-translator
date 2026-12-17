@@ -120,13 +120,18 @@ async function main() {
   bindText('targetLang', (x) => x.targetLang, (v) => ({ targetLang: v || DEFAULT_TARGET_LANG }), s)
   bindText('source', (x) => x.source, (v) => ({ source: v as Settings['source'] }), s)
   bindText('displayMode', (x) => x.displayMode, (v) => ({ displayMode: v as Settings['displayMode'] }), s)
-  for (const k of ['videoContext', 'speakerLabels'] as const) {
+  for (const k of ['videoContext', 'speakerLabels', 'subBackdrop', 'subLocked'] as const) {
     const box = $<HTMLInputElement>(k)
     box.checked = s[k]
     box.addEventListener('change', () => save({ [k]: box.checked }))
   }
   bindText('advancedModel', (x) => x.advancedModel, (v) => ({ advancedModel: v || DEFAULT_SETTINGS.advancedModel }), s)
   bindText('ocrModel', (x) => x.ocrModel, (v) => ({ ocrModel: v || DEFAULT_SETTINGS.ocrModel }), s)
+  $('subReset').addEventListener('click', (e) => {
+    e.preventDefault()
+    void save({ subX: DEFAULT_SETTINGS.subX, subY: DEFAULT_SETTINGS.subY })
+  })
+  bindText('subBlur', (x) => String(x.subBlur), (v) => ({ subBlur: Math.min(20, Math.max(0, Number(v) || 0)) }), s)
   bindText('fontSize', (x) => String(x.fontSize), (v) => ({ fontSize: Math.min(40, Math.max(14, Number(v) || 22)) }), s)
 
   const toggle = $<HTMLButtonElement>('toggleKey')

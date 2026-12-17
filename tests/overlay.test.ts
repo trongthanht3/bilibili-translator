@@ -100,3 +100,63 @@ describe('Overlay', () => {
     expect(findPlayerHost(document)!.id).toBe('wrap')
   })
 })
+
+describe('subtitle layout', () => {
+  function mk() {
+    document.body.innerHTML = '<div class="bpx-player-container"><video></video></div>'
+    const host = findPlayerHost(document)!
+    let playerDowns = 0
+    host.addEventListener('pointerdown', () => playerDowns++)
+    const saved: object[] = []
+    const ov = new Overlay(host, undefined, undefined, undefined, (p) => saved.push(p))
+    const root = host.querySelector('.blt-root') as HTMLElement
+    root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}) })
+    ov.render({ id: '0', start: 0, end: 1, zh: '你好', vi: 'Xin chào' }, 'bilingual', 22)
+    const wrap = text(host, '.wrap')
+    const ptr = (type: string, x: number, y: number) => wrap.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true, composed: true }))
+    return { host, ov, wrap, saved, ptr, downs: () => playerDowns }
+  }
+
+  it('drags the subtitles, saves the position on release and does not reach the player', () => {
+    const { wrap, saved, ptr, downs } = mk()
+    expect(wrap.classList.contains('movable')).toBe(true)
+    ptr('pointerdown', 500, 400)
+    ptr('pointermove', 600, 300)
+    expect(wrap.style.left).toBe('60%')
+    ptr('pointerup', 700, 150)
+    expect(saved).toEqual([{ subX: 0.7, subY: 0.64 }])
+    expect(wrap.style.bottom).toBe('64%')
+    expect(downs()).toBe(0)
+    wrap.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true }))
+    expect(saved.at(-1)).toEqual({ subX: 0.5, subY: 0.14 })
+  })
+
+  it('locks from the player button: no dragging, clicks pass through', () => {
+    const { host, wrap, saved, ptr } = mk()
+    const lock = text(host, '.lock') as HTMLButtonElement
+    expect(lock.title).toContain('Click to lock')
+    lock.click()
+    expect(saved).toEqual([{ subLocked: true }])
+    expect(wrap.classList.contains('movable')).toBe(false)
+    expect(lock.title).toContain('locked')
+    ptr('pointerdown', 500, 400)
+    ptr('pointerup', 900, 100)
+    expect(saved).toHaveLength(1)
+  })
+
+  it('applies settings: position, backdrop, and hides the empty box', () => {
+    const { ov, wrap } = mk()
+    ov.setLayout({ subX: 0.3, subY: 0.5, subLocked: true, subBackdrop: true, subBlur: 4 })
+    expect(wrap.style.left).toBe('30%')
+    expect(wrap.classList.contains('backdrop')).toBe(true)
+    expect(wrap.style.getPropertyValue('--blur')).toBe('4px')
+    ov.render(null, 'bilingual', 22)
+    expect(wrap.classList.contains('empty')).toBe(true)
+  })
+
+  it('stays put without a layout callback', () => {
+    const { host } = setup()
+    expect(text(host, '.wrap').classList.contains('movable')).toBe(false)
+    expect(host.querySelector('.blt-root')!.shadowRoot!.querySelector('.lock')).toBeNull()
+  })
+})

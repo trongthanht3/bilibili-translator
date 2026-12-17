@@ -72,6 +72,8 @@ export interface VideoInfo {
 
 export type DisplayMode = 'bilingual' | 'vi'
 export type SubSource = 'speech' | 'ocr'
+/** Vị trí và kiểu khung phụ đề trên player. */
+export type SubLayout = Pick<Settings, 'subX' | 'subY' | 'subLocked' | 'subBackdrop' | 'subBlur'>
 
 export interface Settings {
   enabled: boolean
@@ -89,6 +91,15 @@ export interface Settings {
   targetLang: string
   displayMode: DisplayMode
   fontSize: number
+  /** Tâm ngang và mép dưới của phụ đề, theo tỉ lệ khung player (0..1). Kéo trên player để đổi. */
+  subX: number
+  subY: number
+  /** Khóa vị trí: phụ đề không kéo được, click xuyên xuống player. */
+  subLocked: boolean
+  /** Nền tối mờ có padding sau phụ đề (dễ đọc, che phụ đề gốc của video). */
+  subBackdrop: boolean
+  /** Độ mờ của nền sau phụ đề, px (0–20). */
+  subBlur: number
   /** Ngôn ngữ giao diện (UI_LANGS trong i18n.ts). */
   uiLang: string
   /** Profile văn phong (tên, hướng dẫn văn phong, bảng thuật ngữ). */

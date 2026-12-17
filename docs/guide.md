@@ -122,6 +122,8 @@ Speech-to-text then costs about $0.02–0.05 per hour of video.
 - **Spoken language**: keep "Mandarin". Choose "Auto-detect" only for videos in Cantonese, Japanese, etc.
 - **Subtitles**: "Bilingual" (translation plus the original line) or "Translation only".
 - **Font size**, in px.
+- **Blurred background behind subtitles**: a dark, blurred box with some padding behind the subtitles. Easier to read on bright scenes, and it hides the video's own burned-in subtitles if you drag yours over them. **Background blur** sets how strongly the video behind the box is blurred (slider, from none to strong).
+- **Lock subtitle position**: while unlocked, drag the subtitles anywhere on the player; double-click them to put them back at the default spot (or use **Reset position**). Locked subtitles let clicks through to the player. The same lock is on the player.
 - **Interface language**: the box in the top-right corner of the settings page. English by default; Tiếng Việt is also available. It changes the settings page, the popup and the text on the player.
 
 The extension always turns reasoning off, or down to the lowest level the model allows, so subtitles arrive quickly. There is nothing to configure.
@@ -148,7 +150,7 @@ Open any `bilibili.com/video/BV...` page. Paths with a locale such as `/en/video
 
 ![Translated subtitles on a Bilibili video](images/player-en.png)
 
-The top-right corner of the player has four things: the status line, the **↻ Re-translate** button (see [section 6](#6-re-translate-a-video)), the **subtitle source** (Speech or OCR, see [Other settings](#other-settings)) and the **language picker**. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
+The top-right corner of the player has five things: the status line, the **↻ Re-translate** button (see [section 6](#6-re-translate-a-video)), the **subtitle source** (Speech or OCR, see [Other settings](#other-settings)), the **language picker** and the **lock** for the subtitle position. While unlocked, drag the subtitles to move them (for example over the video's own subtitles, together with the blurred background); double-click them to reset. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
 
 **Status line**:
 

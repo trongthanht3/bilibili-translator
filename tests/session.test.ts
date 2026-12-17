@@ -20,14 +20,17 @@ function mkDeps(over: { settings?: Partial<PublicSettings>; sub?: Cue[] | null; 
   const deps = {
     main: {
       getAudioTrack: vi.fn(async () => ({ url: 'u', backupUrls: [], initRange: [0, 1] as [number, number], indexRange: [2, 3] as [number, number], bandwidth: 1 })),
+      getVideoTrack: vi.fn(async () => ({ video: true, url: 'v', backupUrls: [], initRange: [0, 1] as [number, number], indexRange: [2, 3] as [number, number], bandwidth: 1 })),
       getFragments: vi.fn(async () => ({ frags, init: new ArrayBuffer(2) })),
       fetchChunk: vi.fn(async () => new Uint8Array([1, 2, 3]).buffer),
       getSubtitle: vi.fn(async () => over.sub ?? null),
+      getVideoshot: vi.fn(async () => ({ image: ['//x/1.jpg'], cols: 10, rows: 10, w: 480, h: 270, count: 50 })),
     },
     sw: {
       getSettings: vi.fn(async () => ({ ...pub, ...over.settings })),
       loadCache: vi.fn(async () => ({ translations: {}, ...(over.cache ?? { cues: [], covered: [] }) })),
       stt: vi.fn(over.stt ?? (async () => ({ cues: [{ id: '100', start: 1, end: 2, zh: '你好' }] }) as SttResult)),
+      videoContext: vi.fn(async () => 'A Delta Force match; a woman and a man.'),
       translate: vi.fn(async (req: { cues: { id: string }[] }, onLine: (id: string, vi: string) => void, _signal?: AbortSignal) => {
         req.cues.forEach((c) => onLine(c.id, `vi-${c.id}`))
       }),
@@ -36,6 +39,8 @@ function mkDeps(over: { settings?: Partial<PublicSettings>; sub?: Cue[] | null; 
     overlay: { render: vi.fn(), setStatus: vi.fn((s: string | null) => void status.push(s)), destroy: vi.fn() },
     isVisible: () => visible,
     now: () => clock,
+    toWav: vi.fn(async () => new Uint8Array([9]).buffer),
+    ocrSheets: vi.fn(async (_b: ArrayBuffer, from: number, to: number) => ({ from, step: 0.5, n: (to - from) * 2, per: 20, sheets: ['S'] })),
   } satisfies SessionDeps
   const play = async (sec: number) => {
     for (let t = 0; t < sec * 2; t++) {
@@ -239,6 +244,77 @@ describe('Session', () => {
     expect(first.after).toEqual(sub.slice(TRANSLATE_BATCH, TRANSLATE_BATCH + AFTER_CUES).map((c) => c.zh))
     expect(second.context).toHaveLength(CONTEXT_CUES)
     expect(second.context.at(-1)).toEqual({ zh: `zh${TRANSLATE_BATCH - 1}`, vi: `vi-${TRANSLATE_BATCH - 1}` })
+  })
+
+  it('advanced features are off by default: no frames, no WAV, plain cues', async () => {
+    const { s, deps, play } = mkDeps()
+    await s.start()
+    await play(5)
+    expect(deps.main.getVideoshot).not.toHaveBeenCalled()
+    expect(deps.toWav).not.toHaveBeenCalled()
+    expect((deps.sw.stt.mock.calls[0] as unknown[])[0]).not.toHaveProperty('wavB64', expect.anything())
+    expect(deps.sw.translate.mock.calls[0][0]).not.toHaveProperty('videoContext')
+  })
+
+  it('video context: waits for it, then sends it with every batch', async () => {
+    let release!: (t: string) => void
+    const { s, deps, play } = mkDeps({ settings: { videoContext: true }, sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
+    deps.sw.videoContext.mockImplementationOnce(() => new Promise<string>((r) => (release = r)))
+    await s.start()
+    await play(2)
+    expect(deps.sw.translate).not.toHaveBeenCalled()
+    release('A Delta Force match.')
+    await flush()
+    expect(deps.sw.translate.mock.calls[0][0]).toMatchObject({ videoContext: 'A Delta Force match.' })
+  })
+
+  it('video context: a failure does not block translation', async () => {
+    const { s, deps, play } = mkDeps({ settings: { videoContext: true }, sub: [{ id: '0', start: 0, end: 2, zh: '你好' }] })
+    deps.main.getVideoshot.mockRejectedValueOnce(new Error('412'))
+    await s.start()
+    await play(2)
+    expect(deps.sw.translate).toHaveBeenCalled()
+    expect(deps.sw.translate.mock.calls[0][0]).not.toHaveProperty('videoContext')
+  })
+
+  it('speaker labels: sends WAV with the audio and passes labels on to translation', async () => {
+    const { s, deps, play } = mkDeps({
+      settings: { speakerLabels: true },
+      stt: async () => ({ cues: [{ id: '100', start: 1, end: 2, zh: '说啥呢你', spk: 'C1 (male) → C2 (female)' }] }),
+    })
+    await s.start()
+    await play(5)
+    expect((deps.sw.stt.mock.calls[0] as unknown[])[0]).toMatchObject({ wavB64: 'CQ==' })
+    expect(deps.sw.translate.mock.calls[0][0].cues).toEqual([{ id: '100', zh: '说啥呢你', spk: 'C1 (male) → C2 (female)' }])
+  })
+
+  it('OCR source: sends strip sheets of the video stream, no audio, under a separate cache key', async () => {
+    const { s, deps, play } = mkDeps({ settings: { source: 'ocr' } })
+    await s.start()
+    expect(deps.main.getVideoTrack).toHaveBeenCalledWith('BV1', 7)
+    expect(deps.sw.loadCache).toHaveBeenCalledWith('BV1:7#ocr')
+    await play(5)
+    const calls = deps.sw.stt.mock.calls.map((c) => (c as unknown[])[0] as { key: string; audioB64: string; plan: { ownFrom: number; ownTo: number }; ocr?: { from: number } })
+    expect(calls.length).toBeGreaterThan(0)
+    expect(calls.every((c) => c.ocr && c.audioB64 === '' && c.key === 'BV1:7#ocr')).toBe(true)
+    expect(calls[0].ocr).toMatchObject({ from: 0 })
+    const fetched = deps.main.fetchChunk.mock.calls as unknown as [{ video?: boolean }, unknown, unknown, number, number][]
+    expect(fetched.every((c) => c[0].video)).toBe(true)
+    expect(fetched[0].slice(3)).toEqual([calls[0].plan.ownFrom, calls[0].plan.ownTo])
+    expect(deps.overlay.setStatus).toHaveBeenCalledWith('Reading on-screen subtitles…')
+  })
+
+  it('OCR source: still fetches audio for speaker labels; speech source never touches the video stream', async () => {
+    const a = mkDeps({ settings: { source: 'ocr', speakerLabels: true } })
+    await a.s.start()
+    await a.play(5)
+    expect((a.deps.sw.stt.mock.calls[0] as unknown[])[0]).toMatchObject({ wavB64: 'CQ==', ocr: { from: 0 } })
+    const b = mkDeps()
+    await b.s.start()
+    await b.play(5)
+    expect(b.deps.main.getVideoTrack).not.toHaveBeenCalled()
+    expect(b.deps.ocrSheets).not.toHaveBeenCalled()
+    expect(b.deps.sw.loadCache).toHaveBeenCalledWith('BV1:7')
   })
 
   it('does nothing when disabled for this video', async () => {

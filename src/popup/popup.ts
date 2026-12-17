@@ -12,6 +12,9 @@ async function main() {
   const enabled = $<HTMLInputElement>('enabled')
   enabled.checked = s.enabled
   enabled.addEventListener('change', () => saveSettings({ enabled: enabled.checked }))
+  const source = $<HTMLSelectElement>('source')
+  source.value = s.source
+  source.addEventListener('change', () => saveSettings({ source: source.value as Settings['source'] }))
   $('nokey').classList.toggle('hidden', !!endpointFor(s, 'translate').apiKey)
   $('openOptions').addEventListener('click', () => chrome.runtime.openOptionsPage())
 

@@ -8,6 +8,9 @@ export interface VideoCache {
   addTranslations(key: string, promptHash: string, map: Record<string, string>): Promise<void>
   /** Xóa transcript và bản dịch của văn phong hiện tại (nút ↻ Dịch lại: nghe và dịch lại từ đầu). */
   clearVideo(key: string, promptHash: string): Promise<void>
+  /** Dữ liệu phụ theo video (bối cảnh, nhân vật). Nằm cùng store bản dịch nên prune dọn theo. */
+  getMeta<T>(key: string, name: string): Promise<T | undefined>
+  putMeta(key: string, name: string, value: unknown): Promise<void>
   prune(maxVideos: number): Promise<void>
 }
 
@@ -51,6 +54,7 @@ export async function openCache(dbName = 'blt-cache', now: () => number = () => 
         .map((c) => {
           const vi = tr[c.id] ?? (c.zh === '' ? c.vi : undefined)
           const out: Cue = { id: c.id, start: c.start, end: c.end, zh: c.zh }
+          if (c.spk) out.spk = c.spk
           if (vi !== undefined) out.vi = vi
           return out
         })
@@ -64,6 +68,7 @@ export async function openCache(dbName = 'blt-cache', now: () => number = () => 
       const byId = new Map(rec.cues.map((c) => [c.id, c]))
       for (const c of cues) {
         const stored: Cue = { id: c.id, start: c.start, end: c.end, zh: c.zh }
+        if (c.spk) stored.spk = c.spk
         if (c.zh === '' && c.vi !== undefined) stored.vi = c.vi // sub tiếng Việt có sẵn
         byId.set(c.id, stored)
       }
@@ -88,6 +93,14 @@ export async function openCache(dbName = 'blt-cache', now: () => number = () => 
     async clearVideo(key, promptHash) {
       await db.delete(T, key)
       await db.delete(V, `${key}|${promptHash}`)
+    },
+
+    async getMeta(key, name) {
+      return db.get(V, `${key}|@${name}`)
+    },
+
+    async putMeta(key, name, value) {
+      await db.put(V, value, `${key}|@${name}`)
     },
 
     async prune(maxVideos) {

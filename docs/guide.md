@@ -114,12 +114,29 @@ Speech-to-text then costs about $0.02–0.05 per hour of video.
   - Pick from the list: English, Bahasa Indonesia, ไทย, 日本語, 한국어, Español, Português, Français, Deutsch, Русский.
   - Or type any language name, e.g. `Italiano` or `Tagalog`.
   - The built-in style profiles are written for Vietnamese viewers, so edit the style instructions when you translate into another language (see [section 5](#5-style-and-glossary)).
+- **Subtitle source**, for videos without Bilibili subtitles:
+  - **Speech recognition** (default): Whisper listens to the audio. Works on every video.
+  - **On-screen subtitles (OCR)**: many Bilibili videos have Chinese subtitles drawn into the picture, and these are more accurate than what Whisper hears (it often mishears homophones and merges several speakers into one line). For each chunk, the extension downloads the low-resolution (360p) video stream instead of the audio, cuts the bottom strip of 2 frames per second, stacks them into numbered images and asks a model on the translation connection to read them. Videos without subtitles in the picture get no subtitles, so switch back to speech recognition for those. About $0.05 per hour, plus about 200 MB of video download per hour.
+  - You can also switch on the player or in the popup. Each source keeps its own saved transcript, so switching back does not redo the work.
+- **Model for reading on-screen subtitles**: must accept images and read Chinese well. Default `bytedance-seed/seed-2.0-mini` on OpenRouter.
 - **Spoken language**: keep "Mandarin". Choose "Auto-detect" only for videos in Cantonese, Japanese, etc.
 - **Subtitles**: "Bilingual" (translation plus the original line) or "Translation only".
 - **Font size**, in px.
 - **Interface language**: the box in the top-right corner of the settings page. English by default; Tiếng Việt is also available. It changes the settings page, the popup and the text on the player.
 
 The extension always turns reasoning off, or down to the lowest level the model allows, so subtitles arrive quickly. There is nothing to configure.
+
+### Advanced features (optional)
+
+<img src="images/advanced.png" alt="Advanced features" width="560">
+
+Off by default. Turn each one on separately at the bottom of the settings page.
+
+- **Video context**: when a video opens, the extension sends 6 preview frames (the thumbnails Bilibili shows on the progress bar) and the title to a model. The model describes who appears (gender, looks, name if it recognizes them) and the setting, and every translation batch of that video gets this description. One call per video, about $0.002, cached.
+- **Speaker recognition**: a model listens to each audio chunk and labels every line with who says it to whom, e.g. `C2 (female) → C1 (male)`. The translator then picks pronouns and forms of address that fit both people. Whisper often merges several speakers into one segment, so the text alone cannot tell who is talking. About $0.02 per hour. Each chunk takes 8–15 s longer, so the first subtitles of a video arrive later. Only for videos without Bilibili subtitles.
+- **Model for advanced features**: must accept images and audio. It runs on the translation connection, so that connection needs to be OpenRouter or another provider with such models. Default `meta/muse-ember-1.1`; `google/gemini-3.1-flash-lite` also works.
+
+If a call fails, the extension skips the feature for that video or chunk and keeps translating as usual. Turning a feature on or off gives the video a separate set of saved translations, so you can compare.
 
 ## 4. Watch a video
 
@@ -131,7 +148,7 @@ Open any `bilibili.com/video/BV...` page. Paths with a locale such as `/en/video
 
 ![Translated subtitles on a Bilibili video](images/player-en.png)
 
-The top-right corner of the player has three things: the status line, the **↻ Re-translate** button (see [section 6](#6-re-translate-a-video)) and the **language picker**. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
+The top-right corner of the player has four things: the status line, the **↻ Re-translate** button (see [section 6](#6-re-translate-a-video)), the **subtitle source** (Speech or OCR, see [Other settings](#other-settings)) and the **language picker**. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
 
 **Status line**:
 
@@ -139,6 +156,7 @@ The top-right corner of the player has three things: the status line, the **↻ 
 |---|---|
 | `Preparing…` | Loading video info and existing subtitles |
 | `Listening…` | Sending audio to speech-to-text |
+| `Reading on-screen subtitles…` | Reading the subtitles drawn into the picture (OCR source) |
 | `Translating…` | Translating |
 | `45s ahead` | Subtitles are ready 45 seconds ahead of you; all good |
 | `Speech-to-text quota used up for today` | See [Troubleshooting](#7-troubleshooting) |
@@ -152,6 +170,7 @@ The top-right corner of the player has three things: the status line, the **↻ 
 
 - **Translate**: turn the whole extension on or off.
 - **Off for this video**: disable it on the current video only.
+- **Subtitle source**: speech recognition or on-screen subtitles (OCR), see [Other settings](#other-settings).
 - **Style for this video**: pick a style profile for this video. "Default (…)" uses the default profile. On other pages this picks the default profile.
 - The text box shows the selected profile's style instructions, and you can edit them right there:
   - **Save** overwrites the selected profile.
@@ -246,6 +265,10 @@ Measured in December 2026. Provider prices can change.
 | Translation | OpenRouter `openai/gpt-oss-20b` | under $0.005 |
 | Translation | OpenRouter `qwen/qwen3.8-flash` | $0.005–0.016 |
 | Translation | OpenRouter `google/gemini-3.1-flash-lite` | $0.014–0.046 |
+| Translation | OpenRouter `deepseek/deepseek-v4.1-flash-1214` | about $0.007 |
+| On-screen subtitles (OCR source) | OpenRouter `bytedance-seed/seed-2.0-mini` | about $0.05 |
+| Video context (advanced) | OpenRouter `meta/muse-ember-1.1` | about $0.002 per video |
+| Speaker recognition (advanced) | OpenRouter `meta/muse-ember-1.1` | about $0.02 |
 
 Videos that already have Bilibili subtitles cost nothing for speech-to-text.
 

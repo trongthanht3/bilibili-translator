@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TrackExpiredError, fetchRange } from '../src/content/main-world'
+import { TrackExpiredError, fetchRange, smallVideo } from '../src/content/main-world'
 import type { AudioTrack } from '../src/shared/types'
 
 const track: AudioTrack = { url: 'https://a/main', backupUrls: ['https://b/backup'], initRange: [0, 9], indexRange: [10, 19], bandwidth: 1 }
@@ -34,5 +34,18 @@ describe('parseVideoUrl', () => {
     expect(parseVideoUrl('https://www.bilibili.com/en/video/BV1BUCiztE9z/?p=2')).toEqual({ bvid: 'BV1BUCiztE9z', p: 2 })
     expect(parseVideoUrl('https://www.bilibili.com/video/BV1x')).toEqual({ bvid: 'BV1x', p: 1 })
     expect(parseVideoUrl('https://www.bilibili.com/')).toBeNull()
+  })
+})
+
+describe('smallVideo', () => {
+  const v = (id: number, codecid: number, height: number, bandwidth: number) => ({ id, codecid, height, bandwidth, base_url: `u${id}-${codecid}`, segment_base: { initialization: '0-9', index_range: '10-19' } })
+  it('picks the smallest AVC stream that is at least 360p', () => {
+    const dash = { video: [v(64, 7, 720, 900), v(16, 12, 360, 100), v(16, 7, 360, 300), v(32, 7, 480, 500)] }
+    expect(smallVideo(dash)).toMatchObject({ url: 'u16-7', video: true, initRange: [0, 9] })
+  })
+  it('falls back to the largest AVC under 360p, then to any stream', () => {
+    expect(smallVideo({ video: [v(6, 7, 240, 50), v(15, 7, 300, 80)] }).url).toBe('u15-7')
+    expect(smallVideo({ video: [v(16, 13, 360, 90)] }).url).toBe('u16-13')
+    expect(() => smallVideo({})).toThrow()
   })
 })

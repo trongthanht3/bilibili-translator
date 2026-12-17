@@ -8,8 +8,8 @@ export function systemPrompt(targetLang?: string): string {
 
 export function buildTranslateBody(
   model: string,
-  items: { zh: string }[],
-  ctx: Pick<TranslateReq, 'context' | 'after' | 'title'>,
+  items: { zh: string; spk?: string }[],
+  ctx: Pick<TranslateReq, 'context' | 'after' | 'title' | 'videoContext'>,
   s: StyleInput,
   /** Tham số reasoning (xem reasoningLadder). */
   reasoning: Record<string, unknown> = {},
@@ -17,6 +17,9 @@ export function buildTranslateBody(
   let system = systemPrompt(s.targetLang)
   if (s.styleText.trim()) system += `\n\nStyle: ${s.styleText.trim()}`
   if (s.glossary.trim()) system += `\n\nRequired glossary (source = translation):\n${s.glossary.trim()}`
+  if (ctx.videoContext?.trim()) system += `\n\nVideo context (from frames of the video):\n${ctx.videoContext.trim()}`
+  const spk = items.map((it, i) => (it.spk ? `${i + 1}: ${it.spk}` : '')).filter(Boolean)
+  if (spk.length) system += `\n\nSome lines come with the speaker and the listener, identified from the voices. Use them to choose pronouns and forms of address that fit both people's gender.`
 
   let user = ''
   if (ctx.title?.trim()) user += `Video: ${ctx.title.trim()}\n\n`
@@ -24,6 +27,7 @@ export function buildTranslateBody(
   // Câu phía sau được đánh số tiếp theo trong cùng danh sách: bản dịch luôn gắn với số của câu gốc nên không
   // thể lệch dòng (để riêng một khối không đánh số thì model nhỏ hay dịch nhầm chúng vào các dòng cần dịch).
   // Model có lỡ dịch cả chúng thì NumberedLineParser cũng bỏ qua số > items.length.
+  if (spk.length) user += `Speaker → listener of the numbered lines below:\n${spk.join('\n')}\n\n`
   const n = items.length
   const after = ctx.after ?? []
   if (after.length) user += `Translate only lines 1–${n}. Lines ${n + 1}–${n + after.length} are the lines that follow, for context only: do not translate them.\n\n`

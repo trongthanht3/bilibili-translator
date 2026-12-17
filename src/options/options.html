@@ -32,6 +32,8 @@
       #saved.show { opacity: .9; }
       #testOut { margin-top: 10px; padding: 10px; border-radius: 6px; background: rgba(127,127,127,.1); min-height: 1.5em; white-space: pre-wrap; }
       #testOut.err { color: #e5484d; }
+      label.check { display: flex; gap: 8px; align-items: baseline; font-weight: 500; }
+      label.check + .hint { margin-left: 24px; }
     </style>
   </head>
   <body>
@@ -59,6 +61,15 @@
       </section>
 
       <section>
+        <h2 data-i18n="source"></h2>
+        <select id="source">
+          <option value="speech" data-i18n="sourceSpeech"></option>
+          <option value="ocr" data-i18n="sourceOcr"></option>
+        </select>
+        <div class="hint" data-i18n="sourceHint"></div>
+      </section>
+
+      <section>
         <h2>Model</h2>
         <div class="grid">
           <div><label for="tr0" data-i18n="tr0"></label><input type="text" id="tr0" list="trList" spellcheck="false" /></div>
@@ -69,6 +80,9 @@
         <datalist id="trList"></datalist>
         <datalist id="sttList"></datalist>
         <div class="hint"><span id="modelStatus"></span> <a id="reloadModels" href="#" data-i18n="reload"></a></div>
+        <label for="ocrModel" data-i18n="ocrModel"></label>
+        <input type="text" id="ocrModel" list="trList" spellcheck="false" />
+        <div class="hint" data-i18n="ocrModelHint"></div>
         <label for="languageMode" data-i18n="spokenLang"></label>
         <select id="languageMode">
           <option value="zh" data-i18n="mandarin"></option>
@@ -111,6 +125,18 @@
           <button class="primary" id="testStyle" data-i18n="testStyle"></button>
         </p>
         <div id="testOut"></div>
+      </section>
+
+      <section>
+        <h2 data-i18n="advanced"></h2>
+        <div class="hint" data-i18n="advancedHint"></div>
+        <label class="check"><input type="checkbox" id="videoContext" /><span data-i18n="videoContext"></span></label>
+        <div class="hint" data-i18n="videoContextHint"></div>
+        <label class="check"><input type="checkbox" id="speakerLabels" /><span data-i18n="speakerLabels"></span></label>
+        <div class="hint" data-i18n="speakerLabelsHint"></div>
+        <label for="advancedModel" data-i18n="advancedModel"></label>
+        <input type="text" id="advancedModel" list="trList" spellcheck="false" />
+        <div class="hint" data-i18n="advancedModelHint"></div>
       </section>
     </main>
     <div id="saved" data-i18n="saved"></div>

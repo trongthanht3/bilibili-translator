@@ -2,8 +2,9 @@ import { HttpError, ModelPool, QuotaError, isModelGone, withModelPool } from '..
 import { segmentsToCues } from '../core/segments'
 import { NumberedLineParser, buildTranslateBody } from '../core/translate'
 import type { CacheResult, SttResult, TranslateMsg, TranslateReq } from '../shared/messages'
-import { HALLUCINATION_PATTERNS, endpointFor, promptHash, reasoningLadder, withVideoStyle, type StyleInput } from '../shared/settings'
-import type { ChunkPlan, PublicSettings, Settings } from '../shared/types'
+import { HALLUCINATION_PATTERNS, endpointFor, promptHash, reasoningLadder, sourceKey, withVideoStyle, type StyleInput } from '../shared/settings'
+import type { ChunkPlan, Cue, OcrSheets, PublicSettings, Settings, Videoshot } from '../shared/types'
+import { describeVideo, labelSpeakers, readSubtitles, type Character } from './advanced'
 import type { VideoCache } from './cache'
 import { streamChat, transcribe } from './groq'
 
@@ -45,9 +46,11 @@ export function createHandlers(deps: HandlerDeps) {
   async function translateLines(
     s: Settings & StyleInput,
     zh: string[],
-    ctx: Pick<TranslateReq, 'context' | 'after' | 'title'>,
+    ctx: Pick<TranslateReq, 'context' | 'after' | 'title' | 'videoContext'>,
     onLine: (n: number, text: string) => void,
     signal?: AbortSignal,
+    /** Nhãn người nói theo dòng (tính năng nhận diện người nói). */
+    spk: (string | undefined)[] = [],
   ): Promise<void> {
     const ep = endpointFor(s, 'translate')
     const ladder = reasoningLadder(ep.baseUrl)
@@ -57,7 +60,7 @@ export function createHandlers(deps: HandlerDeps) {
         const parser = new NumberedLineParser(zh.length)
         const body = buildTranslateBody(
           model,
-          zh.map((z) => ({ zh: z })),
+          zh.map((z, i) => ({ zh: z, spk: spk[i] })),
           ctx,
           s,
           ladder[lv],
@@ -80,6 +83,35 @@ export function createHandlers(deps: HandlerDeps) {
     })
   }
 
+  /** Gọi model nâng cao với reasoning thấp; endpoint không nhận tham số reasoning (400) thì gọi lại không có nó. */
+  async function advanced<T>(
+    s: Settings,
+    run: (ep: { baseUrl: string; apiKey: string }, model: string, reasoning: object) => Promise<T>,
+    model = s.advancedModel,
+    level = 2,
+  ): Promise<T> {
+    const ep = endpointFor(s, 'translate')
+    try {
+      return await run(ep, model, reasoningLadder(ep.baseUrl)[level])
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 400 && !isModelGone(e.status, e.message)) return run(ep, model, {})
+      throw e
+    }
+  }
+
+  /** Nhãn người nói cho cue của một đoạn. Lỗi thì trả cue không nhãn: tính năng phụ không được chặn phụ đề. */
+  async function withSpeakers(s: Settings, key: string, cues: Cue[], wavB64: string, offset: number): Promise<Cue[]> {
+    try {
+      const known = (await deps.cache.getMeta<Character[]>(key, 'chars')) ?? []
+      const r = await advanced(s, (ep, model, reasoning) => labelSpeakers(deps.fetchImpl, ep, model, reasoning, wavB64, cues, offset, known))
+      await deps.cache.putMeta(key, 'chars', r.characters)
+      return r.cues
+    } catch (e) {
+      console.warn('[BLT] speaker labels failed', e)
+      return cues
+    }
+  }
+
   return {
     async getSettings(): Promise<PublicSettings> {
       const { apiKey: _k, translateApiKey: _tk, sttApiKey: _sk, ...pub } = await deps.getSettings()
@@ -94,34 +126,55 @@ export function createHandlers(deps: HandlerDeps) {
     /** Bỏ bản dịch đã lưu của video theo văn phong hiện tại để dịch lại (model/văn phong mới). */
     async clearVideo(key: string): Promise<void> {
       const s = withVideoStyle(await deps.getSettings(), bvidOf(key))
-      await deps.cache.clearVideo(key, promptHash(s))
+      for (const k of [sourceKey(key, 'speech'), sourceKey(key, 'ocr')]) await deps.cache.clearVideo(k, promptHash(s))
     },
 
-    async stt(req: { key: string; plan: ChunkPlan; offset: number; audioB64: string }): Promise<SttResult> {
+    async stt(req: { key: string; plan: ChunkPlan; offset: number; audioB64: string; wavB64?: string; ocr?: OcrSheets }): Promise<SttResult> {
       const s = await deps.getSettings()
       try {
-        const audio = decodeB64(req.audioB64)
-        const segs = await withModelPool(sttPool(s.sttModels), (model) =>
-          transcribe({
-            fetchImpl: deps.fetchImpl,
-            ...endpointFor(s, 'stt'),
-            model,
-            audio,
-            language: s.languageMode === 'zh' ? 'zh' : null,
-          }),
-        )
-        const cues = segmentsToCues(segs, req.plan, req.offset, HALLUCINATION_PATTERNS)
-        const end = Number.isFinite(req.plan.ownEnd)
-          ? req.plan.ownEnd
-          : segs.length
-            ? req.offset + segs[segs.length - 1].end
-            : req.plan.ownStart
+        // Nguồn OCR: đọc phụ đề in trên hình, không nghe. Lỗi thì báo như lỗi nghe để session thử lại.
+        let cues: Cue[]
+        let end = req.plan.ownEnd
+        const ocr = req.ocr
+        if (ocr) {
+          cues = ocr.sheets.length ? await advanced(s, (ep, model, reasoning) => readSubtitles(deps.fetchImpl, ep, model, reasoning, ocr), s.ocrModel, 1) : []
+          if (!Number.isFinite(end)) end = ocr.from + ocr.n * ocr.step
+        } else {
+          const audio = decodeB64(req.audioB64)
+          const segs = await withModelPool(sttPool(s.sttModels), (model) =>
+            transcribe({
+              fetchImpl: deps.fetchImpl,
+              ...endpointFor(s, 'stt'),
+              model,
+              audio,
+              language: s.languageMode === 'zh' ? 'zh' : null,
+            }),
+          )
+          cues = segmentsToCues(segs, req.plan, req.offset, HALLUCINATION_PATTERNS)
+          if (!Number.isFinite(end)) end = segs.length ? req.offset + segs[segs.length - 1].end : req.plan.ownStart
+        }
+        if (s.speakerLabels && req.wavB64 && cues.length) cues = await withSpeakers(s, req.key, cues, req.wavB64, req.offset)
         await deps.cache.addTranscript(req.key, cues, [req.plan.ownStart, end])
         return { cues }
       } catch (e) {
         if (e instanceof QuotaError) return { error: 'quota', retryAt: e.retryAt }
         const h = e instanceof HttpError ? e : null
         return { error: 'http', status: h?.status ?? 0, message: String((e as Error)?.message ?? e), model: h?.model }
+      }
+    },
+
+    /** Mô tả bối cảnh video từ khung hình; lưu theo video. Lỗi thì trả chuỗi rỗng (dịch như bình thường). */
+    async videoContext(req: { key: string; title: string; shot: Videoshot }): Promise<string> {
+      const cached = await deps.cache.getMeta<string>(req.key, 'ctx')
+      if (cached !== undefined) return cached
+      const s = await deps.getSettings()
+      try {
+        const text = await advanced(s, (ep, model, reasoning) => describeVideo(deps.fetchImpl, ep, model, reasoning, req.shot, req.title))
+        if (text) await deps.cache.putMeta(req.key, 'ctx', text)
+        return text
+      } catch (e) {
+        console.warn('[BLT] video context failed', e)
+        return ''
       }
     },
 
@@ -132,7 +185,7 @@ export function createHandlers(deps: HandlerDeps) {
         await translateLines(
           s,
           req.cues.map((c) => c.zh),
-          req,
+          s.videoContext ? req : { ...req, videoContext: undefined },
           (n, text) => {
             const id = req.cues[n - 1].id
             if (map[id] !== undefined) return
@@ -140,6 +193,7 @@ export function createHandlers(deps: HandlerDeps) {
             emit({ id, vi: text })
           },
           signal,
+          s.speakerLabels ? req.cues.map((c) => c.spk) : [],
         )
         emit({ done: true })
       } catch (e) {

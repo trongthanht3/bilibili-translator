@@ -19,9 +19,9 @@ const tooMany = () => new Response('{}', { status: 429, headers: { 'retry-after'
 const sse = (text: string) =>
   new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`, { status: 200 })
 
-async function setup(route: Route) {
+async function setup(route: Route, over: Partial<Settings> = {}) {
   const cache = await openCache(`sw-${++n}`)
-  const h = createHandlers({ fetchImpl: mkFetch(route), getSettings: async () => settings, cache })
+  const h = createHandlers({ fetchImpl: mkFetch(route), getSettings: async () => ({ ...settings, ...over }), cache })
   return { h, cache }
 }
 
@@ -56,6 +56,107 @@ describe('stt handler', () => {
     const { h } = await setup(() => sttOk())
     await h.stt({ key: 'v:2', plan: { ...plan, ownEnd: Infinity }, offset: 100, audioB64: b64 })
     expect((await h.loadCache('v:2')).covered).toEqual([[0, 108]])
+  })
+})
+
+describe('speaker labels (advanced)', () => {
+  const labels = JSON.stringify({
+    characters: [{ id: 'C1', gender: 'male', name: null }, { id: 'C2', gender: 'female', name: 'Vlinder' }],
+    lines: [{ n: 1, speaker: 'C2', to: 'C1' }],
+  })
+  it('labels the chunk with the advanced model, caches the labels and reuses the characters next time', async () => {
+    const asked: any[] = []
+    const { h } = await setup(
+      (url, init) => {
+        if (!url.endsWith('/chat/completions')) return sttOk()
+        asked.push(JSON.parse(String(init.body)))
+        return sse(`\`\`\`json\n${labels}\n\`\`\``)
+      },
+      { speakerLabels: true },
+    )
+    const r = await h.stt({ key: 'v:1', plan, offset: 0, audioB64: b64, wavB64: 'V0FW' })
+    expect(r).toEqual({ cues: [{ id: '50', start: 0.5, end: 2, zh: '你好', spk: 'C2 (female, Vlinder) → C1 (male)' }] })
+    expect(asked[0].model).toBe('meta/muse-ember-1.1')
+    expect(asked[0].messages[0].content[1]).toEqual({ type: 'input_audio', input_audio: { data: 'V0FW', format: 'wav' } })
+    expect((await h.loadCache('v:1')).cues[0].spk).toBe('C2 (female, Vlinder) → C1 (male)')
+    await h.stt({ key: 'v:1', plan, offset: 0, audioB64: b64, wavB64: 'V0FW' })
+    expect(asked[1].messages[0].content[0].text).toContain('C2: female, Vlinder')
+  })
+
+  it('keeps the subtitles when labelling fails, and skips it when off or without audio', async () => {
+    let chats = 0
+    const route: Route = (url) => (url.endsWith('/chat/completions') ? (chats++, new Response('down', { status: 500 })) : sttOk())
+    const on = await setup(route, { speakerLabels: true })
+    expect(await on.h.stt({ key: 'v:1', plan, offset: 0, audioB64: b64, wavB64: 'V0FW' })).toEqual({ cues: [{ id: '50', start: 0.5, end: 2, zh: '你好' }] })
+    expect(chats).toBe(1)
+    await on.h.stt({ key: 'v:2', plan, offset: 0, audioB64: b64 })
+    const off = await setup(route)
+    await off.h.stt({ key: 'v:3', plan, offset: 0, audioB64: b64, wavB64: 'V0FW' })
+    expect(chats).toBe(1)
+  })
+
+  it('gives the translator the labels only while the feature is on', async () => {
+    const bodies: any[] = []
+    const route: Route = (_u, init) => (bodies.push(JSON.parse(String(init.body))), sse('1|Cô nói gì thế?'))
+    const req = { key: 'v:1', cues: [{ id: 'x', zh: '说啥呢你', spk: 'C1 (male) → C2 (female)' }], context: [], videoContext: 'Two players.' }
+    await (await setup(route, { speakerLabels: true, videoContext: true })).h.translate(req, () => {}, new AbortController().signal)
+    await (await setup(route)).h.translate(req, () => {}, new AbortController().signal)
+    const [on, off] = bodies.map((b) => b.messages.map((m: any) => m.content).join('\n'))
+    expect(on).toContain('1: C1 (male) → C2 (female)')
+    expect(on).toContain('Two players.')
+    expect(off).not.toContain('C2 (female)')
+    expect(off).not.toContain('Two players.')
+  })
+})
+
+describe('burned-in subtitles (advanced)', () => {
+  const ocr = { from: 0, step: 0.5, n: 4, per: 2, sheets: ['AAA', 'BBB'] }
+  it('reads the sheets with the OCR model and skips speech recognition when lines are found', async () => {
+    const asked: any[] = []
+    let stt = 0
+    const { h } = await setup(
+      (url, init) => {
+        if (!url.endsWith('/chat/completions')) return stt++, sttOk()
+        const b = JSON.parse(String(init.body))
+        asked.push(b)
+        return sse(b.messages[0].content[0].text.includes('from 1 to 2') ? '1|\n2|你好啊' : '3|你好啊\n4|')
+      },
+    )
+    const r = await h.stt({ key: 'v:1', plan, offset: 0, audioB64: '', ocr })
+    expect(r).toEqual({ cues: [{ id: 'o50', start: 0.5, end: 1.5, zh: '你好啊' }] })
+    expect(stt).toBe(0)
+    expect(asked.map((b) => b.model)).toEqual(['bytedance-seed/seed-2.0-mini', 'bytedance-seed/seed-2.0-mini'])
+    expect(asked[1].messages[0].content[1].image_url.url).toBe('data:image/jpeg;base64,BBB')
+    expect((await h.loadCache('v:1')).covered).toEqual([[0, 5]])
+  })
+
+  it('never falls back to speech recognition: no lines stay empty, errors are reported', async () => {
+    let stt = 0
+    const empty = await setup((url) => (url.endsWith('/chat/completions') ? sse('1|\n2|') : (stt++, sttOk())))
+    expect(await empty.h.stt({ key: 'v:1', plan, offset: 0, audioB64: '', ocr })).toEqual({ cues: [] })
+    expect((await empty.h.loadCache('v:1')).covered).toEqual([[0, 5]])
+    const down = await setup((url) => (url.endsWith('/chat/completions') ? new Response('x', { status: 500 }) : (stt++, sttOk())))
+    expect(await down.h.stt({ key: 'v:1', plan, offset: 0, audioB64: '', ocr })).toMatchObject({ error: 'http', status: 500 })
+    expect(stt).toBe(0)
+  })
+
+  it('re-translate clears the transcripts of both sources', async () => {
+    const { h, cache } = await setup(() => sttOk())
+    await cache.addTranscript('v:1', [{ id: '1', start: 0, end: 1, zh: 'a' }], [0, 5])
+    await cache.addTranscript('v:1#ocr', [{ id: 'o1', start: 0, end: 1, zh: 'b' }], [0, 5])
+    await h.clearVideo('v:1')
+    expect((await h.loadCache('v:1')).cues).toEqual([])
+    expect((await h.loadCache('v:1#ocr')).cues).toEqual([])
+  })
+})
+
+describe('video context (advanced)', () => {
+  it('returns the cached description without calling the model', async () => {
+    let calls = 0
+    const { h, cache } = await setup(() => (calls++, sse('x')), { videoContext: true })
+    await cache.putMeta('v:1', 'ctx', 'Cached context.')
+    expect(await h.videoContext({ key: 'v:1', title: 't', shot: { image: [], cols: 1, rows: 1, w: 1, h: 1, count: 0 } })).toBe('Cached context.')
+    expect(calls).toBe(0)
   })
 })
 

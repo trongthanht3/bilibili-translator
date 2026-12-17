@@ -1,6 +1,6 @@
 import { t } from '../shared/i18n'
 import { TARGET_LANGUAGES } from '../shared/settings'
-import type { Cue, DisplayMode } from '../shared/types'
+import type { Cue, DisplayMode, SubSource } from '../shared/types'
 
 export function findPlayerHost(doc: Document): HTMLElement | null {
   return (
@@ -20,11 +20,11 @@ const CSS = `
 .vi { font-weight: 600; }
 .zh { opacity: .9; margin-top: 2px; }
 .bar { position: absolute; top: 8px; right: 10px; display: flex; gap: 6px; align-items: center; z-index: 31; }
-.status, .redo, .lang { font: 12px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 10px; }
+.status, .redo, .lang, .src { font: 12px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 10px; }
 .status { pointer-events: none; }
-.redo, .lang { pointer-events: auto; border: 0; cursor: pointer; opacity: .45; transition: opacity .15s; }
-.redo:hover, .redo:focus-visible, .lang:hover, .lang:focus-visible { opacity: 1; }
-.lang option { color: #111; background: #fff; }
+.redo, .lang, .src { pointer-events: auto; border: 0; cursor: pointer; opacity: .45; transition: opacity .15s; }
+.redo:hover, .redo:focus-visible, .lang:hover, .lang:focus-visible, .src:hover, .src:focus-visible { opacity: 1; }
+.lang option, .src option { color: #111; background: #fff; }
 `
 
 /** Không để thao tác trên nút/ô chọn lọt xuống player: Bilibili bấm vào player là dừng/phát, phím mũi tên là tua. */
@@ -41,13 +41,15 @@ export class Overlay {
   private status: HTMLDivElement
   private lang: HTMLSelectElement | null = null
   private redo: HTMLButtonElement | null = null
+  private src: HTMLSelectElement | null = null
   private last = ''
 
-  /** onRetranslate: bấm nút "Dịch lại" trên player. onLanguage: chọn ngôn ngữ đích trên player. */
+  /** onRetranslate: nút "Dịch lại". onLanguage: chọn ngôn ngữ đích. onSource: chọn nguồn phụ đề (nghe / OCR). */
   constructor(
     private host: HTMLElement,
     onRetranslate?: () => void,
     onLanguage?: (name: string) => void,
+    onSource?: (source: SubSource) => void,
   ) {
     this.root = document.createElement('div')
     this.root.className = 'blt-root'
@@ -76,6 +78,15 @@ export class Overlay {
       shield(redo)
       redo.addEventListener('click', () => onRetranslate())
       bar.append(redo)
+    }
+    if (onSource) {
+      const sel = document.createElement('select')
+      sel.className = 'src'
+      sel.append(option('speech'), option('ocr'))
+      shield(sel)
+      sel.addEventListener('change', () => onSource(sel.value as SubSource))
+      this.src = sel
+      bar.append(sel)
     }
     if (onLanguage) {
       const sel = document.createElement('select')
@@ -114,6 +125,15 @@ export class Overlay {
       this.redo.title = t('redoTitle')
     }
     if (this.lang) this.lang.title = t('subLang')
+    if (this.src) {
+      this.src.title = t('source')
+      this.src.options[0].textContent = t('sourceSpeechShort')
+      this.src.options[1].textContent = t('sourceOcrShort')
+    }
+  }
+
+  setSource(source: SubSource): void {
+    if (this.src) this.src.value = source
   }
 
   setLanguage(name: string): void {

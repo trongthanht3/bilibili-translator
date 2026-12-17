@@ -3,25 +3,33 @@ import { CueStore } from '../core/cue-store'
 import { isModelGone } from '../core/model-pool'
 import { Scheduler } from '../core/scheduler'
 import type { CacheResult, SttResult, TranslateReq } from '../shared/messages'
-import { AUTOSTART_PLAYED_SEC, SCHED_DEFAULTS, targetLangInfo, videoKey } from '../shared/settings'
-import type { AudioTrack, ChunkPlan, Cue, Fragment, PublicSettings, VideoInfo } from '../shared/types'
+import { AUTOSTART_PLAYED_SEC, SCHED_DEFAULTS, sourceKey, targetLangInfo, videoKey } from '../shared/settings'
+import type { AudioTrack, ChunkPlan, Cue, Fragment, OcrSheets, PublicSettings, VideoInfo, Videoshot } from '../shared/types'
 import { setUiLang, t as tx } from '../shared/i18n'
 import type { Overlay } from './overlay'
 
 export interface SessionDeps {
   main: {
     getAudioTrack(b: string, c: number): Promise<AudioTrack>
+    getVideoTrack(b: string, c: number): Promise<AudioTrack>
     getFragments(t: AudioTrack): Promise<{ frags: Fragment[]; init: ArrayBuffer }>
     fetchChunk(t: AudioTrack, init: ArrayBuffer, f: Fragment[], from: number, to: number): Promise<ArrayBuffer>
     getSubtitle(b: string, c: number, targetCode?: string): Promise<Cue[] | null>
+    getVideoshot(b: string, c: number): Promise<Videoshot | null>
   }
   sw: {
     getSettings(): Promise<PublicSettings>
     loadCache(key: string): Promise<CacheResult>
-    stt(r: { key: string; plan: ChunkPlan; offset: number; audioB64: string }): Promise<SttResult>
+    stt(r: { key: string; plan: ChunkPlan; offset: number; audioB64: string; wavB64?: string; ocr?: OcrSheets }): Promise<SttResult>
+    /** Mô tả bối cảnh video ('' khi lỗi). */
+    videoContext(r: { key: string; title: string; shot: Videoshot }): Promise<string>
     /** Reject khi lỗi (message 'quota' nếu hết quota dịch). */
     translate(r: TranslateReq, onLine: (id: string, vi: string) => void, signal: AbortSignal): Promise<void>
   }
+  /** Đổi audio đoạn (m4a) sang WAV cho tính năng nhận diện người nói. Thiếu thì tính năng bị bỏ qua. */
+  toWav?(buf: ArrayBuffer): Promise<ArrayBuffer>
+  /** Cắt dải phụ đề in cứng từ đoạn luồng hình [from, to) (nguồn phụ đề OCR). */
+  ocrSheets(buf: ArrayBuffer, from: number, to: number): Promise<OcrSheets>
   /** Bilibili có thể thay thẻ <video>, nên đọc qua getter. */
   video(): { currentTime: number; paused: boolean } | null
   overlay: Pick<Overlay, 'render' | 'setStatus' | 'destroy'>
@@ -38,7 +46,7 @@ const isFatal = (status: number, message: string) => [401, 402, 403].includes(st
 const backoffMs = (n: number) => Math.min(MAX_BACKOFF_MS, ERROR_BACKOFF_MS * 2 ** Math.max(0, n - 1))
 const shortMsg = (m: string) => m.split(/\r?\n/)[0].slice(0, 60)
 /** Câu báo lỗi trên player: nói rõ phần nào (nghe / dịch), lỗi gì, model nào. */
-function errorText(task: 'stt' | 'tr', status: number, message: string, model?: string): string {
+function errorText(task: 'stt' | 'ocr' | 'tr', status: number, message: string, model?: string): string {
   const key = isModelGone(status, message)
     ? 'errModel'
     : status === 401
@@ -50,8 +58,8 @@ function errorText(task: 'stt' | 'tr', status: number, message: string, model?: 
           : status >= 500
             ? 'errServer'
             : null
-  if (!key) return tx(task === 'stt' ? 'sttError' : 'trError', { err: shortMsg(message) })
-  return tx(key, { task: tx(task === 'stt' ? 'taskStt' : 'taskTr'), status, model: model ?? '?' })
+  if (!key) return tx(task === 'stt' ? 'sttError' : task === 'ocr' ? 'ocrError' : 'trError', { err: shortMsg(message) })
+  return tx(key, { task: tx(task === 'stt' ? 'taskStt' : task === 'ocr' ? 'taskOcr' : 'taskTr'), status, model: model ?? '?' })
 }
 export const TRANSLATE_BATCH = 40
 /**
@@ -73,6 +81,24 @@ export function toBase64(buf: ArrayBuffer): string {
   return btoa(s)
 }
 
+/** WAV 16 kHz mono 16-bit (model nghe giọng không nhận m4a). decodeAudioData tự lấy mẫu lại theo sampleRate của context. */
+export async function toWav16k(buf: ArrayBuffer): Promise<ArrayBuffer> {
+  const rate = 16000
+  const a = await new OfflineAudioContext(1, 1, rate).decodeAudioData(buf.slice(0))
+  const n = a.length
+  const out = new DataView(new ArrayBuffer(44 + n * 2))
+  const str = (o: number, s: string) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)))
+  str(0, 'RIFF'), out.setUint32(4, 36 + n * 2, true), str(8, 'WAVEfmt '), out.setUint32(16, 16, true)
+  out.setUint16(20, 1, true), out.setUint16(22, 1, true), out.setUint32(24, rate, true), out.setUint32(28, rate * 2, true)
+  out.setUint16(32, 2, true), out.setUint16(34, 16, true), str(36, 'data'), out.setUint32(40, n * 2, true)
+  const chans = Array.from({ length: a.numberOfChannels }, (_, c) => a.getChannelData(c))
+  for (let i = 0; i < n; i++) {
+    const v = Math.max(-1, Math.min(1, chans.reduce((s, ch) => s + ch[i], 0) / chans.length))
+    out.setInt16(44 + i * 2, v * 0x7fff, true)
+  }
+  return out.buffer
+}
+
 export class Session {
   private store = new CueStore()
   private key: string
@@ -84,6 +110,8 @@ export class Session {
   private track: AudioTrack | null = null
   private init: ArrayBuffer | null = null
   private frags: Fragment[] = []
+  /** Luồng hình khi nguồn phụ đề là OCR; null = nghe giọng nói. */
+  private vtrack: { track: AudioTrack; init: ArrayBuffer; frags: Fragment[] } | null = null
 
   private played = 0
   private lastTick: number | null = null
@@ -105,6 +133,8 @@ export class Session {
   private translateFatal = false
   private trErrors = 0
   private trErrorStatus: string | null = null
+  /** Bối cảnh video: undefined = đang lấy (chưa dịch để lô đầu có bối cảnh). */
+  private videoCtx: string | undefined = ''
 
   constructor(
     private info: VideoInfo,
@@ -121,6 +151,8 @@ export class Session {
       setUiLang(s.uiLang)
       if (!s.enabled || s.disabledVideos.includes(this.info.bvid)) return
       this.setStatus(tx('preparing'))
+      this.key = sourceKey(this.key, s.source)
+      if (s.videoContext) this.loadVideoContext()
 
       const cache = await this.deps.sw.loadCache(this.key)
       if (this.dead) return
@@ -148,6 +180,12 @@ export class Session {
       this.track = track
       this.init = init
       this.frags = frags
+      if (s.source === 'ocr') {
+        const vt = await this.deps.main.getVideoTrack(this.info.bvid, this.info.cid)
+        const v = await this.deps.main.getFragments(vt)
+        if (this.dead) return
+        this.vtrack = { track: vt, ...v }
+      }
       this.scheduler = new Scheduler(frags, SCHED_DEFAULTS)
       for (const [a, b] of cache.covered) this.scheduler.markCovered(a, b)
       this.mode = 'audio'
@@ -157,6 +195,23 @@ export class Session {
       console.warn('[BLT] session start failed', e)
       this.setStatus(tx('error', { err: shortMsg(String((e as Error)?.message ?? e)) }))
     }
+  }
+
+  private loadVideoContext(): void {
+    this.videoCtx = undefined
+    const done = (text: string) => {
+      if (this.dead) return
+      this.videoCtx = text
+      const v = this.deps.video()
+      if (v && this.deps.isVisible()) this.translateMissing(v.currentTime)
+    }
+    this.deps.main
+      .getVideoshot(this.info.bvid, this.info.cid)
+      .then((shot) => (shot ? this.deps.sw.videoContext({ key: this.key, title: this.info.title, shot }) : ''))
+      .then(done, (e) => {
+        console.warn('[BLT] video context failed', e)
+        done('')
+      })
   }
 
   tick(): void {
@@ -218,9 +273,21 @@ export class Session {
     const sched = this.scheduler!
     this.sttActive++
     try {
-      const buf = await this.deps.main.fetchChunk(this.track!, this.init!, this.frags, plan.audioFrom, plan.audioTo)
+      // OCR không cần tiếng, trừ khi nhận diện người nói cần nghe giọng.
+      const needAudio = !this.vtrack || !!this.settings?.speakerLabels
+      const buf = needAudio ? await this.deps.main.fetchChunk(this.track!, this.init!, this.frags, plan.audioFrom, plan.audioTo) : null
       if (this.dead) return
-      const r = await this.deps.sw.stt({ key: this.key, plan, offset: this.frags[plan.audioFrom].start, audioB64: toBase64(buf) })
+      let wavB64: string | undefined
+      if (buf && this.settings?.speakerLabels && this.deps.toWav) {
+        try {
+          wavB64 = toBase64(await this.deps.toWav(buf))
+        } catch (e) {
+          console.warn('[BLT] wav decode failed', e)
+        }
+      }
+      const ocr = this.vtrack ? await this.ocrSheets(this.vtrack, plan) : undefined
+      if (this.dead) return
+      const r = await this.deps.sw.stt({ key: this.key, plan, offset: this.frags[plan.audioFrom].start, audioB64: buf ? toBase64(buf) : '', wavB64, ocr })
       if (this.dead) return
       if ('error' in r) {
         if (r.error === 'quota') {
@@ -248,13 +315,26 @@ export class Session {
     }
   }
 
+  /** Ảnh dải phụ đề cho phần sở hữu của đoạn. Lỗi thì ném ra để đoạn được thử lại như lỗi nghe. */
+  private async ocrSheets(vt: NonNullable<Session['vtrack']>, plan: ChunkPlan): Promise<OcrSheets> {
+    const last = this.frags[this.frags.length - 1]
+    const from = this.frags[plan.ownFrom].start
+    const to = plan.ownTo < this.frags.length ? this.frags[plan.ownTo].start : last.start + last.dur
+    // Fragment hình có ranh giới khác fragment tiếng: lấy mọi fragment hình chạm vào [from, to).
+    const a = vt.frags.findIndex((f) => f.start + f.dur > from)
+    let b = vt.frags.findIndex((f) => f.start >= to)
+    if (a < 0) return { from, step: 0.5, n: 0, per: 1, sheets: [] }
+    if (b < 0) b = vt.frags.length
+    return this.deps.ocrSheets(await this.deps.main.fetchChunk(vt.track, vt.init, vt.frags, a, b), from, to)
+  }
+
   private sttFailed(plan: ChunkPlan, status: number, message: string, model?: string): void {
     console.warn('[BLT] stt error', status, model, message)
     const sched = this.scheduler!
     if (isFatal(status, message)) {
       sched.fail(plan)
       this.sttFatal = true
-      this.fatalStatus = errorText('stt', status, message, model)
+      this.fatalStatus = errorText(this.vtrack ? 'ocr' : 'stt', status, message, model)
       return
     }
     const n = (this.chunkFailures.get(plan.ownFrom) ?? 0) + 1
@@ -264,11 +344,11 @@ export class Session {
     else sched.fail(plan)
     this.sttErrors++
     this.sttBlockedUntil = this.deps.now() + backoffMs(this.sttErrors)
-    this.sttErrorStatus = errorText('stt', status, message, model)
+    this.sttErrorStatus = errorText(this.vtrack ? 'ocr' : 'stt', status, message, model)
   }
 
   private translateMissing(t: number): void {
-    if (this.dead || this.translateFatal || this.translating || this.deps.now() < this.translateBlockedUntil) return
+    if (this.dead || this.translateFatal || this.translating || this.videoCtx === undefined || this.deps.now() < this.translateBlockedUntil) return
     const cues = this.store
       .missingVi(t - 5, 1000, t + TRANSLATE_AHEAD_SEC)
       .filter((c) => (this.attempts.get(c.id) ?? 0) < MAX_TRANSLATE_ATTEMPTS)
@@ -282,10 +362,11 @@ export class Session {
     this.trAbort = ac
     const req: TranslateReq = {
       key: this.key,
-      cues: cues.map((c) => ({ id: c.id, zh: c.zh })),
+      cues: cues.map((c) => (c.spk ? { id: c.id, zh: c.zh, spk: c.spk } : { id: c.id, zh: c.zh })),
       context: this.store.contextBefore(cues[0].start, CONTEXT_CUES),
       after: this.store.zhAfter(cues[cues.length - 1].start, AFTER_CUES),
       title: this.info.title,
+      ...(this.videoCtx ? { videoContext: this.videoCtx } : {}),
     }
     this.deps.sw
       .translate(
@@ -330,7 +411,7 @@ export class Session {
     else if (this.quotaStopped) s = tx('sttQuota')
     else if (this.sttErrorStatus && now < this.sttBlockedUntil) s = this.sttErrorStatus
     else if (this.trErrorStatus && now < this.translateBlockedUntil) s = this.trErrorStatus
-    else if (this.sttActive > 0) s = tx('listening')
+    else if (this.sttActive > 0) s = tx(this.vtrack ? 'reading' : 'listening')
     else if (this.translating) s = tx('translating')
     else if (this.mode === 'audio' && this.scheduler) {
       const ahead = Math.round(this.scheduler.aheadSeconds(t))

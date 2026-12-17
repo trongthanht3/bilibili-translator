@@ -25,11 +25,15 @@ chrome.runtime.onMessage.addListener((msg: SwRequest, _sender, sendResponse) => 
         return h.loadCache(msg.key)
       case 'stt':
         return h.stt(msg)
+      case 'videoContext':
+        return h.videoContext(msg)
       case 'clearVideo':
         return h.clearVideo(msg.key)
       case 'setTargetLang':
         // Chọn từ player. Chặn giá trị lạ: chuỗi, tối đa 40 ký tự.
         return saveSettings({ targetLang: String(msg.lang ?? '').trim().slice(0, 40) || DEFAULT_TARGET_LANG })
+      case 'setSource':
+        return saveSettings({ source: msg.source === 'ocr' ? 'ocr' : 'speech' })
       case 'testStyle':
         try {
           return { vi: await h.testStyle(msg.styleText, msg.glossary) }

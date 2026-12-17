@@ -32,6 +32,7 @@ It runs on the free tier of [Groq](https://console.groq.com) by default, and wor
 ## Features
 
 - **Works without subtitles.** Audio-based transcription for any video, with no need to log in.
+- **Or reads the subtitles drawn into the picture (OCR).** Many videos have burned-in Chinese subtitles, which are more accurate than speech recognition. Pick the source (speech or OCR) in the settings, the popup or right on the player.
 - **Uses Bilibili's own subtitles when available**, including AI subtitles (these require a logged-in account), so no audio quota is spent.
 - **Low latency.** The first line appears about 2–4 s after playback starts, and about 1–5 s after seeking.
 - **Low-TTFT models with reasoning as low as the model allows.** The extension asks for no reasoning first and steps up (`none` → `minimal` → `low` → provider default) only if the model rejects it, remembering the level per model. Works with OpenRouter's `reasoning.effort` and OpenAI-style `reasoning_effort`. If the primary model hits a rate limit, the extension falls back to a backup model automatically.
@@ -39,6 +40,7 @@ It runs on the free tier of [Groq](https://console.groq.com) by default, and wor
 - **Sentence-level timing.** Whisper often merges several sentences into one 10–30 s segment. The extension splits those into short lines of about 16 characters. It prefers punctuation, spaces and sentence-final particles (啊, 吧, 了…) as break points, uses `Intl.Segmenter` so it only cuts at word boundaries, and spreads timestamps across the lines by character count.
 - **Style profiles.** Each profile has a name, style instructions and a glossary. You can set a default profile and override it per video from the popup.
 - **Any target language.** Pick Vietnamese, English, Indonesian, Thai, Japanese, Korean, Spanish, Portuguese, French, German or Russian, or type any language name. If Bilibili already has a human-made track in that language, it is shown directly.
+- **Optional advanced features**, each with its own switch: *video context* (a model looks at a few preview frames to tell the translator who appears and where) and *speaker recognition* (a model listens to each chunk to tell who says each line to whom, so pronouns match each person's gender). They need a model that accepts images and audio, such as `meta/muse-ember-1.1` on OpenRouter.
 - **Bilingual or translation-only display**, with an adjustable font size.
 - **Local cache (IndexedDB).** Reopening a video costs no quota. Changing the style re-translates the cached transcript without re-transcribing the audio (switching back reuses the earlier translation). Changing the model keeps existing translations; press **↻ Re-translate** at the top right of the player to re-transcribe and re-translate the current video with the current models and style.
 - **Status indicator** in the player corner: listening, translating, how far ahead it is, and quota or error messages.

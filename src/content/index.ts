@@ -1,11 +1,12 @@
 // Điểm vào isolated world: quản lý vòng đời Session theo video đang mở.
 import { TRANSLATE_PORT, type SttResult, type SwRequest, type TranslateMsg, type TranslateReq } from '../shared/messages'
 import { needsRestart, videoKey } from '../shared/settings'
-import type { AudioTrack, Cue, Fragment, PublicSettings, Settings, VideoInfo } from '../shared/types'
+import type { AudioTrack, Cue, Fragment, PublicSettings, Settings, VideoInfo, Videoshot } from '../shared/types'
 import { setUiLang } from '../shared/i18n'
 import { callMain, onMainEvent } from './bridge'
 import { Overlay, findPlayerHost } from './overlay'
-import { Session, type SessionDeps } from './session'
+import { subtitleSheets } from './frames'
+import { Session, toWav16k, type SessionDeps } from './session'
 
 const TICK_MS = 250
 const HOST_WAIT_MS = 15_000
@@ -40,15 +41,18 @@ function translateViaPort(req: TranslateReq, onLine: (id: string, vi: string) =>
 
 const main: SessionDeps['main'] = {
   getAudioTrack: (b, c) => callMain<AudioTrack>('getAudioTrack', b, c),
+  getVideoTrack: (b, c) => callMain<AudioTrack>('getVideoTrack', b, c),
   getFragments: (t) => callMain<{ frags: Fragment[]; init: ArrayBuffer }>('getFragments', t),
   fetchChunk: (t, init, f, from, to) => callMain<ArrayBuffer>('fetchChunk', t, init, f, from, to),
   getSubtitle: (b, c, lang) => callMain<Cue[] | null>('getSubtitle', b, c, lang),
+  getVideoshot: (b, c) => callMain<Videoshot | null>('getVideoshot', b, c),
 }
 
 const sw: SessionDeps['sw'] = {
   getSettings: () => send<PublicSettings>({ type: 'getSettings' }),
   loadCache: (key) => send({ type: 'loadCache', key }),
   stt: (r) => send<SttResult>({ type: 'stt', ...r }),
+  videoContext: (r) => send<string>({ type: 'videoContext', ...r }),
   translate: translateViaPort,
 }
 
@@ -82,12 +86,14 @@ async function switchTo(video: VideoInfo | null) {
     host,
     () => void retranslate(video),
     (lang) => void send({ type: 'setTargetLang', lang }),
+    (source) => void send({ type: 'setSource', source }),
   )
   overlay = ov
   void send<PublicSettings>({ type: 'getSettings' }).then((s) => {
     setUiLang(s.uiLang)
     ov.relabel()
     ov.setLanguage(s.targetLang)
+    ov.setSource(s.source)
   }, () => {})
   session = new Session(video, {
     main,
@@ -96,6 +102,8 @@ async function switchTo(video: VideoInfo | null) {
     overlay,
     isVisible: () => document.visibilityState === 'visible',
     now: () => Date.now(),
+    toWav: toWav16k,
+    ocrSheets: subtitleSheets,
   })
   console.debug('[BLT] session start', video.bvid, video.cid, video.title)
   await session.start()

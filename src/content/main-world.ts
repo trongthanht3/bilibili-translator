@@ -4,7 +4,7 @@ import { bodyToCues, pickSubtitle, type SubtitleEntry } from '../core/bili-subs'
 import { buildChunkBytes, parseSidx } from '../core/sidx'
 import { signWbi } from '../core/wbi'
 import type { MainEvent, MainRequest, MainResponse } from '../shared/messages'
-import type { AudioTrack, Cue, Fragment, VideoInfo } from '../shared/types'
+import type { AudioTrack, Cue, Fragment, VideoInfo, Videoshot } from '../shared/types'
 
 export class TrackExpiredError extends Error {
   constructor() {
@@ -91,18 +91,30 @@ export function lowestAudio(dash: any): AudioTrack {
   return toTrack(list[0])
 }
 
+/** Luồng hình cho OCR: AVC (codecid 7, Chrome giải mã chắc chắn) nhỏ nhất mà vẫn ≥ 360p để chữ đủ nét. */
+export function smallVideo(dash: any): AudioTrack {
+  const all = [...(dash?.video ?? [])].sort((x: any, y: any) => x.bandwidth - y.bandwidth)
+  const avc = all.filter((v: any) => v.codecid === 7)
+  const pick = avc.find((v: any) => v.height >= 360) ?? avc[avc.length - 1] ?? all[0]
+  if (!pick) throw new Error('video has no DASH video stream')
+  return { ...toTrack(pick), video: true }
+}
+
 let playinfoUsable = true
 
-export async function getAudioTrack(bvid: string, cid: number): Promise<AudioTrack> {
+async function dashOf(bvid: string, cid: number, pick: (dash: any) => AudioTrack): Promise<AudioTrack> {
   const pi = (window as any).__playinfo__
   if (playinfoUsable && pi?.data?.dash) {
-    const t = lowestAudio(pi.data.dash)
+    const t = pick(pi.data.dash)
     if (t.url.includes(`/${cid}-`)) return t
   }
   const url = await signed('https://api.bilibili.com/x/player/wbi/playurl', { bvid, cid, fnval: 16, fourk: 0 })
   const d = await getJson(url)
-  return lowestAudio(d.dash)
+  return pick(d.dash)
 }
+
+export const getAudioTrack = (bvid: string, cid: number) => dashOf(bvid, cid, lowestAudio)
+export const getVideoTrack = (bvid: string, cid: number) => dashOf(bvid, cid, smallVideo)
 
 // Track đã làm mới khi URL cũ hết hạn: url gốc → track mới (byte range giữ nguyên vì cùng file).
 const refreshed = new Map<string, AudioTrack>()
@@ -115,7 +127,7 @@ async function rangeWithRefresh(track: AudioTrack, start: number, end: number): 
   } catch (e) {
     if (!(e instanceof TrackExpiredError) || !currentIds) throw e
     playinfoUsable = false
-    const fresh = await getAudioTrack(currentIds.bvid, currentIds.cid)
+    const fresh = await (track.video ? getVideoTrack : getAudioTrack)(currentIds.bvid, currentIds.cid)
     refreshed.set(track.url, fresh)
     return fetchRange(fresh, start, end)
   }
@@ -145,6 +157,15 @@ export async function getSubtitle(bvid: string, cid: number, targetCode?: string
   return bodyToCues(j.body ?? [], pick.translate)
 }
 
+/** Ảnh xem trước (sprite) của video, không cần đăng nhập. Mảng index có phần tử đầu thừa nên số khung = length - 1. */
+export async function getVideoshot(bvid: string, cid: number): Promise<Videoshot | null> {
+  const d = await getJson(`https://api.bilibili.com/x/player/videoshot?bvid=${bvid}&cid=${cid}&index=1`)
+  if (!d?.image?.length) return null
+  const per = d.img_x_len * d.img_y_len
+  const count = Math.min(Math.max(0, (d.index?.length ?? 0) - 1) || per * d.image.length, per * d.image.length)
+  return { image: d.image, cols: d.img_x_len, rows: d.img_y_len, w: d.img_x_size, h: d.img_y_size, count }
+}
+
 // ---------- RPC ----------
 
 const methods: Record<string, (...args: any[]) => Promise<unknown>> = {
@@ -153,9 +174,11 @@ const methods: Record<string, (...args: any[]) => Promise<unknown>> = {
     currentIds = { bvid, cid }
     return getAudioTrack(bvid, cid)
   },
+  getVideoTrack,
   getFragments,
   fetchChunk,
   getSubtitle,
+  getVideoshot,
 }
 
 function post(msg: MainResponse | MainEvent, transfer: Transferable[] = []) {

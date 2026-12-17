@@ -4,6 +4,8 @@ export interface Cue {
   end: number
   zh: string
   vi?: string
+  /** Người nói → người nghe (tính năng nhận diện người nói), ví dụ "C2 (female) → C1 (male)". */
+  spk?: string
 }
 
 export interface Fragment {
@@ -14,7 +16,9 @@ export interface Fragment {
   size: number
 }
 
+/** Một luồng DASH (tiếng, hoặc hình khi `video`). */
 export interface AudioTrack {
+  video?: boolean
   url: string
   backupUrls: string[]
   initRange: [number, number]
@@ -35,6 +39,29 @@ export interface ChunkPlan {
   ownEnd: number
 }
 
+/** Ảnh dải phụ đề cho OCR: dải thứ i (từ 0) là khoảng [from + i*step, from + (i+1)*step). */
+export interface OcrSheets {
+  from: number
+  step: number
+  /** Tổng số dải; mỗi ảnh JPEG (base64) chứa tối đa vài chục dải đánh số từ 1, nối tiếp giữa các ảnh. */
+  n: number
+  /** Số dải mỗi ảnh (ảnh cuối có thể ít hơn). */
+  per: number
+  sheets: string[]
+}
+
+/** Ảnh xem trước của Bilibili (api x/player/videoshot): sprite cols×rows khung w×h. */
+export interface Videoshot {
+  /** URL các tấm sprite (có thể thiếu "https:"). */
+  image: string[]
+  cols: number
+  rows: number
+  w: number
+  h: number
+  /** Số khung hình thật (sprite cuối có thể còn ô trống). */
+  count: number
+}
+
 export interface VideoInfo {
   bvid: string
   cid: number
@@ -44,6 +71,7 @@ export interface VideoInfo {
 }
 
 export type DisplayMode = 'bilingual' | 'vi'
+export type SubSource = 'speech' | 'ocr'
 
 export interface Settings {
   enabled: boolean
@@ -69,6 +97,16 @@ export interface Settings {
   /** Profile riêng theo bvid (chọn trong popup). Không có thì dùng profile mặc định. */
   videoProfiles: Record<string, string>
   disabledVideos: string[]
+  /** Tính năng nâng cao, mặc định tắt. Dùng kết nối dịch với advancedModel (model nhận ảnh và âm thanh). */
+  videoContext: boolean
+  speakerLabels: boolean
+  advancedModel: string
+  /**
+   * Nguồn phụ đề khi video không có phụ đề Bilibili: nghe giọng nói (Whisper) hoặc đọc phụ đề in trên hình
+   * (OCR, model ocrModel qua kết nối dịch).
+   */
+  source: SubSource
+  ocrModel: string
 }
 
 export interface StyleProfile {

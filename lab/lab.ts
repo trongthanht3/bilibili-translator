@@ -165,6 +165,8 @@ const noCache: VideoCache = {
   addTranscript: async () => {},
   addTranslations: async () => {},
   clearVideo: async () => {},
+  getMeta: async () => undefined,
+  putMeta: async () => {},
   prune: async () => {},
 }
 

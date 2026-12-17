@@ -75,6 +75,20 @@ describe('Overlay', () => {
     expect(playerKeys).toBe(0)
   })
 
+  it('subtitle source picker', () => {
+    document.body.innerHTML = '<div class="bpx-player-container"><video></video></div>'
+    const host = findPlayerHost(document)!
+    const picked: string[] = []
+    const ov = new Overlay(host, undefined, undefined, (x) => picked.push(x))
+    const sel = host.querySelector('.blt-root')!.shadowRoot!.querySelector<HTMLSelectElement>('.src')!
+    expect([...sel.options].map((o) => o.textContent)).toEqual(['Speech', 'OCR'])
+    ov.setSource('ocr')
+    expect(sel.value).toBe('ocr')
+    sel.value = 'speech'
+    sel.dispatchEvent(new Event('change'))
+    expect(picked).toEqual(['speech'])
+  })
+
   it('removes itself on destroy', () => {
     const { host, ov } = setup()
     ov.destroy()

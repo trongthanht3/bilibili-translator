@@ -105,12 +105,29 @@ Cách này tốn khoảng 0,02–0,05 USD tiền nghe cho mỗi giờ video.
 ### Các ô khác
 
 - **Dịch sang**: ngôn ngữ đích, mặc định Tiếng Việt. Chọn trong danh sách (English, Bahasa Indonesia, ไทย, 日本語, 한국어, Español, Português, Français, Deutsch, Русский) hoặc gõ tên ngôn ngữ bất kỳ, ví dụ `Italiano`, `Tagalog`. Các profile văn phong có sẵn viết cho tiếng Việt; dịch sang ngôn ngữ khác thì nên sửa hướng dẫn văn phong cho hợp (xem [mục 5](#5-văn-phong-và-thuật-ngữ)).
+- **Nguồn phụ đề**, cho video không có phụ đề Bilibili:
+  - **Nghe giọng nói** (mặc định): Whisper nghe âm thanh. Dùng được với mọi video.
+  - **Đọc phụ đề trên hình (OCR)**: nhiều video Bilibili có sẵn phụ đề tiếng Trung in trên hình, đúng chữ hơn Whisper nghe (Whisper hay nghe nhầm chữ đồng âm và gộp lời nhiều người vào một dòng). Với mỗi đoạn, extension tải luồng hình độ phân giải thấp (360p) thay cho âm thanh, cắt dải dưới của 2 khung hình mỗi giây, xếp thành ảnh có đánh số rồi nhờ một model qua kết nối dịch đọc. Video không có phụ đề trên hình thì sẽ không có phụ đề, khi đó chuyển về nghe giọng nói. Khoảng 0,05 USD mỗi giờ, cộng thêm khoảng 200 MB tải video mỗi giờ.
+  - Đổi được ngay trên player hoặc trong popup. Mỗi nguồn có bản chép lưu riêng, nên đổi qua đổi lại không phải làm lại.
+- **Model đọc phụ đề trên hình**: phải nhận được ảnh và đọc tốt chữ Trung. Mặc định `bytedance-seed/seed-2.0-mini` trên OpenRouter.
 - **Ngôn ngữ nói**: để "Tiếng Phổ thông". Chỉ chọn "Tự nhận diện" khi video nói tiếng Quảng, tiếng Nhật…
 - **Kiểu phụ đề**: song ngữ (bản dịch kèm câu gốc) hoặc chỉ bản dịch.
 - **Cỡ chữ**: tính bằng px.
 - **Ngôn ngữ giao diện**: ô ở góc trên bên phải trang cài đặt, mặc định English. Đổi ở đây thì trang cài đặt, popup và chữ trên player đổi theo.
 
 Extension luôn tắt hoặc giảm reasoning của model xuống mức thấp nhất mà model cho phép, để phụ đề ra nhanh. Bạn không cần chỉnh gì.
+
+### Tính năng nâng cao (tùy chọn)
+
+<img src="images/advanced-vi.png" alt="Tính năng nâng cao" width="560">
+
+Mặc định tắt, bật riêng từng cái ở cuối trang cài đặt.
+
+- **Bối cảnh video**: khi mở video, extension gửi 6 khung hình xem trước (ảnh nhỏ Bilibili hiện trên thanh tua) và tiêu đề cho một model. Model mô tả ai xuất hiện (giới tính, ngoại hình, tên nếu nhận ra) và bối cảnh, rồi mô tả này đi kèm mọi lô dịch của video đó. Mỗi video gọi một lần, khoảng 0,002 USD, có lưu lại.
+- **Nhận diện người nói**: một model nghe từng đoạn âm thanh và gắn cho mỗi dòng ai nói với ai, ví dụ `C2 (female) → C1 (male)`, để model dịch chọn xưng hô hợp với giới tính hai người. Whisper hay gộp lời nhiều người vào một đoạn, nên chỉ nhìn chữ thì không biết ai đang nói. Khoảng 0,02 USD mỗi giờ. Mỗi đoạn lâu thêm 8–15 giây nên phụ đề đầu tiên của video ra chậm hơn. Chỉ dùng cho video không có phụ đề Bilibili.
+- **Model cho tính năng nâng cao**: phải nhận được ảnh và âm thanh. Model chạy qua kết nối dịch, nên kết nối này cần là OpenRouter hoặc nhà cung cấp khác có model như vậy. Mặc định `meta/muse-ember-1.1`; `google/gemini-3.1-flash-lite` cũng dùng được.
+
+Gọi lỗi thì extension bỏ qua tính năng đó cho video hoặc đoạn đó và vẫn dịch như thường. Bật hay tắt một tính năng thì video có bộ bản dịch lưu riêng, tiện so sánh.
 
 ## 4. Xem video
 
@@ -122,7 +139,7 @@ Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/v
 
 ![Phụ đề đã dịch trên video Bilibili](images/player-vi.png)
 
-Góc trên bên phải của player có ba thứ: dòng trạng thái, nút **↻ Dịch lại** (xem [mục 6](#6-dịch-lại-một-video)) và **ô chọn ngôn ngữ**. Chọn ngôn ngữ khác ở đây là video đang xem được dịch lại ngay mà không phải nghe lại, và ngôn ngữ đó được lưu làm ngôn ngữ mặc định. Ngôn ngữ bạn tự gõ trong Cài đặt cũng hiện trong danh sách này.
+Góc trên bên phải của player có bốn thứ: dòng trạng thái, nút **↻ Dịch lại** (xem [mục 6](#6-dịch-lại-một-video)), **nguồn phụ đề** (Nghe hoặc OCR, xem [Các ô khác](#các-ô-khác)) và **ô chọn ngôn ngữ**. Chọn ngôn ngữ khác ở đây là video đang xem được dịch lại ngay mà không phải nghe lại, và ngôn ngữ đó được lưu làm ngôn ngữ mặc định. Ngôn ngữ bạn tự gõ trong Cài đặt cũng hiện trong danh sách này.
 
 **Dòng trạng thái**:
 
@@ -130,6 +147,7 @@ Góc trên bên phải của player có ba thứ: dòng trạng thái, nút **�
 |---|---|
 | `Đang chuẩn bị…` | Đang lấy thông tin video và phụ đề có sẵn |
 | `Đang nghe…` | Đang gửi âm thanh đi nhận dạng giọng nói |
+| `Đang đọc chữ trên hình…` | Đang đọc phụ đề in trên hình (nguồn OCR) |
 | `Đang dịch…` | Đang dịch |
 | `Trước 45s` | Đã có phụ đề trước chỗ đang xem 45 giây, mọi thứ ổn |
 | `Hết quota nghe hôm nay` | Hết hạn mức nghe của nhà cung cấp (xem [Xử lý sự cố](#7-xử-lý-sự-cố)) |
@@ -143,6 +161,7 @@ Góc trên bên phải của player có ba thứ: dòng trạng thái, nút **�
 
 - **Bật dịch**: bật/tắt toàn bộ extension.
 - **Tắt cho video này**: chỉ tắt ở video đang xem.
+- **Nguồn phụ đề**: nghe giọng nói hoặc đọc phụ đề trên hình (OCR), xem [Các ô khác](#các-ô-khác).
 - **Văn phong cho video này**: chọn profile văn phong riêng cho video. Để "Theo mặc định" thì dùng profile mặc định. Ở trang khác, ô này chọn profile mặc định.
 - Ô chữ bên dưới là hướng dẫn văn phong của profile đang chọn, sửa được ngay tại đây:
   - **Lưu**: ghi đè profile đang chọn.
@@ -238,6 +257,10 @@ Số liệu đo thực tế vào tháng 12/2026. Giá của nhà cung cấp có 
 | Dịch | OpenRouter `openai/gpt-oss-20b` | dưới 0,005 USD |
 | Dịch | OpenRouter `qwen/qwen3.8-flash` | 0,005–0,016 USD |
 | Dịch | OpenRouter `google/gemini-3.1-flash-lite` | 0,014–0,046 USD |
+| Dịch | OpenRouter `deepseek/deepseek-v4.1-flash-1214` | khoảng 0,007 USD |
+| Đọc phụ đề trên hình (nguồn OCR) | OpenRouter `bytedance-seed/seed-2.0-mini` | khoảng 0,05 USD |
+| Bối cảnh video (nâng cao) | OpenRouter `meta/muse-ember-1.1` | khoảng 0,002 USD mỗi video |
+| Nhận diện người nói (nâng cao) | OpenRouter `meta/muse-ember-1.1` | khoảng 0,02 USD |
 
 Video có sẵn phụ đề Bilibili thì không tốn tiền nghe.
 

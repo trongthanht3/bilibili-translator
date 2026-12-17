@@ -154,7 +154,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
   if (needsRestart(oldS, newS, current.bvid)) void switchTo(current)
   else if (newS) {
-    session?.applyDisplay(newS.displayMode, newS.fontSize)
-    overlay?.setLayout({ ...DEFAULT_SETTINGS, ...newS }) // bản lưu cũ có thể thiếu khóa mới
+    const s = { ...DEFAULT_SETTINGS, ...newS } // bản lưu cũ có thể thiếu khóa mới
+    session?.applyDisplay(s.displayMode, s.fontSize)
+    overlay?.setLayout(s)
   }
 })

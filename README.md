@@ -1,5 +1,7 @@
 # Bilibili Translator
 
+<p align="center"><img src="docs/images/logo.png" alt="BiliSub" width="200" /></p>
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)

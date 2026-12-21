@@ -15,7 +15,11 @@ A Chrome / Edge extension that shows **real-time translated subtitles** on [bili
 
 It runs on the free tier of [Groq](https://console.groq.com) by default, and works with any OpenAI-compatible API.
 
-**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/bilibili-subtitle-transla/ahbnogcjgdoeeehnogihlbojfkkgmigp)**
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/bilibili-subtitle-transla/ahbnogcjgdoeeehnogihlbojfkkgmigp"><img src="docs/images/btn-store.svg" alt="Available in the Chrome Web Store" height="64"></a>
+  &nbsp;
+  <a href="https://github.com/trongthanht3/bilibili-translator/releases/latest"><img src="docs/images/btn-download.svg" alt="Download .crx / .zip from the latest GitHub release" height="64"></a>
+</p>
 
 ![Translated subtitles on a Bilibili video, with the status, re-translate button and language picker in the top-right corner](docs/images/player-en.png)
 

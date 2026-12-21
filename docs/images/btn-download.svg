@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64">
+<rect x="1.5" y="1.5" width="297" height="61" rx="13" fill="#fff" stroke="#F2709A" stroke-width="3"/>
+<g transform="translate(18,15)" fill="none" stroke="#F2709A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v18M8 15l8 8 8-8"/><path d="M5 28h22"/></g>
+<text x="66" y="26" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#6B7891">Latest release on GitHub</text>
+<text x="66" y="47" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" font-weight="700" fill="#1B2A4A">Download .crx / .zip</text></svg>

@@ -81,12 +81,12 @@ describe('Overlay', () => {
     const picked: string[] = []
     const ov = new Overlay(host, undefined, undefined, (x) => picked.push(x))
     const sel = host.querySelector('.blt-root')!.shadowRoot!.querySelector<HTMLSelectElement>('.src')!
-    expect([...sel.options].map((o) => o.textContent)).toEqual(['Speech', 'OCR'])
+    expect([...sel.options].map((o) => [o.value, o.textContent])).toEqual([['bilibili', 'Bilibili'], ['stt', 'Speech'], ['ocr', 'OCR']])
     ov.setSource('ocr')
     expect(sel.value).toBe('ocr')
-    sel.value = 'speech'
+    sel.value = 'stt'
     sel.dispatchEvent(new Event('change'))
-    expect(picked).toEqual(['speech'])
+    expect(picked).toEqual(['stt'])
   })
 
   it('removes itself on destroy', () => {

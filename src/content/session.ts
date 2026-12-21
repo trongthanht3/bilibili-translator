@@ -151,20 +151,23 @@ export class Session {
       setUiLang(s.uiLang)
       if (!s.enabled || s.disabledVideos.includes(this.info.bvid)) return
       this.setStatus(tx('preparing'))
-      this.key = sourceKey(this.key, s.source)
+      // Chỉ nguồn Bilibili lấy phụ đề Bilibili (sub AI cũng là nghe giọng, không phải chữ trên hình).
+      let sub: Cue[] | null = null
+      if (s.source === 'bilibili') {
+        try {
+          sub = await this.deps.main.getSubtitle(this.info.bvid, this.info.cid, targetLangInfo(s.targetLang).code)
+        } catch (e) {
+          console.debug('[BLT] getSubtitle failed', e)
+        }
+        if (this.dead) return
+      }
+      // Video không có phụ đề Bilibili: nghe giọng nói, dùng chung bản chép với nguồn Nghe.
+      this.key = sourceKey(this.key, sub?.length ? 'bilibili' : s.source === 'ocr' ? 'ocr' : 'stt')
       if (s.videoContext) this.loadVideoContext()
 
       const cache = await this.deps.sw.loadCache(this.key)
       if (this.dead) return
       this.store.upsert(cache.cues)
-
-      let sub: Cue[] | null = null
-      try {
-        sub = await this.deps.main.getSubtitle(this.info.bvid, this.info.cid, targetLangInfo(s.targetLang).code)
-      } catch (e) {
-        console.debug('[BLT] getSubtitle failed', e)
-      }
-      if (this.dead) return
       if (sub && sub.length) {
         this.store.upsert(sub)
         for (const [id, vi] of Object.entries(cache.translations ?? {})) this.store.setVi(id, vi)

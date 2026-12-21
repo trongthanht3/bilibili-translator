@@ -42,7 +42,7 @@ It runs on the free tier of [Groq](https://console.groq.com) by default, and wor
 ## Features
 
 - **Works without subtitles.** Audio-based transcription for any video, with no need to log in.
-- **Or reads the subtitles drawn into the picture (OCR).** Many videos have burned-in Chinese subtitles, which are more accurate than speech recognition. Pick the source (speech or OCR) in the settings, the popup or right on the player.
+- **Or reads the subtitles drawn into the picture (OCR).** Many videos have burned-in Chinese subtitles, which are more accurate than speech recognition. Pick the source (Bilibili subtitles, speech or OCR) in the settings, the popup or right on the player.
 - **Uses Bilibili's own subtitles when available**, including AI subtitles (these require a logged-in account), so no audio quota is spent.
 - **Low latency.** The first line appears about 2–4 s after playback starts, and about 1–5 s after seeking.
 - **Low-TTFT models with reasoning as low as the model allows.** The extension asks for no reasoning first and steps up (`none` → `minimal` → `low` → provider default) only if the model rejects it, remembering the level per model. Works with OpenRouter's `reasoning.effort` and OpenAI-style `reasoning_effort`. If the primary model hits a rate limit, the extension falls back to a backup model automatically.

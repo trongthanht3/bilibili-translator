@@ -103,7 +103,7 @@ export class Overlay {
     if (onSource) {
       const sel = document.createElement('select')
       sel.className = 'src'
-      sel.append(option('speech'), option('ocr'))
+      sel.append(option('bilibili'), option('stt'), option('ocr'))
       shield(sel)
       sel.addEventListener('change', () => onSource(sel.value as SubSource))
       this.src = sel
@@ -207,8 +207,9 @@ export class Overlay {
     }
     if (this.src) {
       this.src.title = t('source')
-      this.src.options[0].textContent = t('sourceSpeechShort')
-      this.src.options[1].textContent = t('sourceOcrShort')
+      this.src.options[0].textContent = 'Bilibili'
+      this.src.options[1].textContent = t('sourceSpeechShort')
+      this.src.options[2].textContent = t('sourceOcrShort')
     }
   }
 

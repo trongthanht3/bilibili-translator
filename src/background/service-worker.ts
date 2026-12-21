@@ -33,7 +33,7 @@ chrome.runtime.onMessage.addListener((msg: SwRequest, _sender, sendResponse) => 
         // Chọn từ player. Chặn giá trị lạ: chuỗi, tối đa 40 ký tự.
         return saveSettings({ targetLang: String(msg.lang ?? '').trim().slice(0, 40) || DEFAULT_TARGET_LANG })
       case 'setSource':
-        return saveSettings({ source: msg.source === 'ocr' ? 'ocr' : 'speech' })
+        return saveSettings({ source: (['bilibili', 'stt', 'ocr'] as const).find((x) => x === msg.source) ?? 'bilibili' })
       case 'setSubLayout': {
         // Từ player: chỉ nhận đúng các trường này, số kẹp trong khung.
         const l = msg.layout ?? {}

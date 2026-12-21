@@ -145,4 +145,11 @@ describe('style profiles', () => {
     expect(migrateSettings({ styleText: STYLE_PRESETS.young.text, stylePreset: 'young' }).defaultProfileId).toBe('young')
     expect(migrateSettings({ profiles, defaultProfileId: 'b' })).toMatchObject({ profiles, defaultProfileId: 'b' })
   })
+
+  it('old "speech" source meant Bilibili subtitles first, then listening: that is now the Bilibili source', () => {
+    expect(migrateSettings({ source: 'speech' }).source).toBe('bilibili')
+    expect(migrateSettings({ source: 'stt' }).source).toBe('stt')
+    expect(migrateSettings({ source: 'ocr' }).source).toBe('ocr')
+    expect(DEFAULT_SETTINGS.source).toBe('bilibili')
+  })
 })

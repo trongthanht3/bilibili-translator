@@ -126,7 +126,7 @@ export function createHandlers(deps: HandlerDeps) {
     /** Bỏ bản dịch đã lưu của video theo văn phong hiện tại để dịch lại (model/văn phong mới). */
     async clearVideo(key: string): Promise<void> {
       const s = withVideoStyle(await deps.getSettings(), bvidOf(key))
-      for (const k of [sourceKey(key, 'speech'), sourceKey(key, 'ocr')]) await deps.cache.clearVideo(k, promptHash(s))
+      for (const k of [sourceKey(key, 'stt'), sourceKey(key, 'ocr'), sourceKey(key, 'bilibili')]) await deps.cache.clearVideo(k, promptHash(s))
     },
 
     async stt(req: { key: string; plan: ChunkPlan; offset: number; audioB64: string; wavB64?: string; ocr?: OcrSheets }): Promise<SttResult> {

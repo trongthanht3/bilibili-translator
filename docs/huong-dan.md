@@ -109,8 +109,9 @@ Cách này tốn khoảng 0,02–0,05 USD tiền nghe cho mỗi giờ video.
 ### Các ô khác
 
 - **Dịch sang**: ngôn ngữ đích, mặc định Tiếng Việt. Chọn trong danh sách (English, Bahasa Indonesia, ไทย, 日本語, 한국어, Español, Português, Français, Deutsch, Русский) hoặc gõ tên ngôn ngữ bất kỳ, ví dụ `Italiano`, `Tagalog`. Các profile văn phong có sẵn viết cho tiếng Việt; dịch sang ngôn ngữ khác thì nên sửa hướng dẫn văn phong cho hợp (xem [mục 5](#5-văn-phong-và-thuật-ngữ)).
-- **Nguồn phụ đề**, cho video không có phụ đề Bilibili:
-  - **Nghe giọng nói** (mặc định): Whisper nghe âm thanh. Dùng được với mọi video.
+- **Nguồn phụ đề**:
+  - **Phụ đề Bilibili (cả AI)** (mặc định): phụ đề sẵn có của video, kể cả phụ đề AI của Bilibili (phải đăng nhập bilibili.com mới có). Miễn phí, nhưng sub AI là Bilibili nghe giọng nên chép cả lời bài hát và chạy theo giọng nói chứ không theo chữ trên hình. Video không có phụ đề Bilibili thì chuyển sang nghe giọng nói.
+  - **Nghe giọng nói**: Whisper nghe âm thanh, kể cả khi video có phụ đề Bilibili. Dùng được với mọi video.
   - **Đọc phụ đề trên hình (OCR)**: nhiều video Bilibili có sẵn phụ đề tiếng Trung in trên hình, đúng chữ hơn Whisper nghe (Whisper hay nghe nhầm chữ đồng âm và gộp lời nhiều người vào một dòng). Với mỗi đoạn, extension tải luồng hình độ phân giải thấp (360p) thay cho âm thanh, cắt dải dưới của 2 khung hình mỗi giây, xếp thành ảnh có đánh số rồi nhờ một model qua kết nối dịch đọc. Video không có phụ đề trên hình thì sẽ không có phụ đề, khi đó chuyển về nghe giọng nói. Khoảng 0,05 USD mỗi giờ, cộng thêm khoảng 200 MB tải video mỗi giờ.
   - Đổi được ngay trên player hoặc trong popup. Mỗi nguồn có bản chép lưu riêng, nên đổi qua đổi lại không phải làm lại.
 - **Model đọc phụ đề trên hình**: phải nhận được ảnh và đọc tốt chữ Trung. Mặc định `bytedance-seed/seed-2.0-mini` trên OpenRouter.
@@ -145,7 +146,7 @@ Mở video bất kỳ dạng `bilibili.com/video/BV...`. Đường dẫn có `/v
 
 ![Phụ đề đã dịch trên video Bilibili](images/player-vi.png)
 
-Góc trên bên phải của player có năm thứ: dòng trạng thái, nút **↻ Dịch lại** (xem [mục 6](#6-dịch-lại-một-video)), **nguồn phụ đề** (Nghe hoặc OCR, xem [Các ô khác](#các-ô-khác)), **ô chọn ngôn ngữ** và **nút khóa** vị trí phụ đề. Khi chưa khóa, kéo phụ đề để đổi chỗ (ví dụ đè lên phụ đề gốc của video, kết hợp với nền mờ); double-click vào phụ đề để đưa về chỗ cũ. Chọn ngôn ngữ khác ở đây là video đang xem được dịch lại ngay mà không phải nghe lại, và ngôn ngữ đó được lưu làm ngôn ngữ mặc định. Ngôn ngữ bạn tự gõ trong Cài đặt cũng hiện trong danh sách này.
+Góc trên bên phải của player có năm thứ: dòng trạng thái, nút **↻ Dịch lại** (xem [mục 6](#6-dịch-lại-một-video)), **nguồn phụ đề** (Bilibili, Nghe hoặc OCR, xem [Các ô khác](#các-ô-khác)), **ô chọn ngôn ngữ** và **nút khóa** vị trí phụ đề. Khi chưa khóa, kéo phụ đề để đổi chỗ (ví dụ đè lên phụ đề gốc của video, kết hợp với nền mờ); double-click vào phụ đề để đưa về chỗ cũ. Chọn ngôn ngữ khác ở đây là video đang xem được dịch lại ngay mà không phải nghe lại, và ngôn ngữ đó được lưu làm ngôn ngữ mặc định. Ngôn ngữ bạn tự gõ trong Cài đặt cũng hiện trong danh sách này.
 
 **Dòng trạng thái**:
 
@@ -167,7 +168,7 @@ Góc trên bên phải của player có năm thứ: dòng trạng thái, nút **
 
 - **Bật dịch**: bật/tắt toàn bộ extension.
 - **Tắt cho video này**: chỉ tắt ở video đang xem.
-- **Nguồn phụ đề**: nghe giọng nói hoặc đọc phụ đề trên hình (OCR), xem [Các ô khác](#các-ô-khác).
+- **Nguồn phụ đề**: phụ đề Bilibili, nghe giọng nói hoặc đọc phụ đề trên hình (OCR), xem [Các ô khác](#các-ô-khác).
 - **Văn phong cho video này**: chọn profile văn phong riêng cho video. Để "Theo mặc định" thì dùng profile mặc định. Ở trang khác, ô này chọn profile mặc định.
 - Ô chữ bên dưới là hướng dẫn văn phong của profile đang chọn, sửa được ngay tại đây:
   - **Lưu**: ghi đè profile đang chọn.
@@ -245,7 +246,7 @@ Model dịch bị giới hạn tốc độ. Extension tự đổi sang model d�
 Nếu model chính không còn, extension tự chuyển sang model dự phòng và không báo gì. Thông báo chỉ hiện khi không còn model nào dùng được.
 
 **Video có phụ đề AI nhưng extension vẫn phải nghe.**
-Phụ đề AI của Bilibili chỉ hiện khi bạn đã đăng nhập bilibili.com. Đăng nhập rồi tải lại trang.
+Phụ đề AI của Bilibili chỉ hiện khi bạn đã đăng nhập bilibili.com. Đăng nhập rồi tải lại trang. Kiểm tra thêm nguồn phụ đề đang là **Bilibili**: nguồn Nghe và OCR không bao giờ dùng phụ đề Bilibili.
 
 **Tên nhân vật bị dịch lung tung hoặc mỗi chỗ một kiểu.**
 Thêm các tên đó vào **Bảng thuật ngữ** của profile đang dùng, rồi bấm **↻ Dịch lại**.

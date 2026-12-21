@@ -66,7 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   videoContext: false,
   speakerLabels: false,
   advancedModel: 'meta/muse-ember-1.1',
-  source: 'speech',
+  source: 'bilibili',
   ocrModel: 'bytedance-seed/seed-2.0-mini',
   disabledVideos: [],
 }
@@ -136,12 +136,15 @@ export function videoKey(v: { bvid: string; cid: number }): string {
 }
 
 /** Cache bản chép theo nguồn phụ đề: đổi nguồn thì đọc/nghe lại từ đầu, đổi về thì dùng lại bản cũ. */
-export const sourceKey = (key: string, source: Settings['source']) => (source === 'ocr' ? `${key}#ocr` : key)
+/** Mỗi nguồn một bản lưu riêng (id cue của sub Bilibili và của Whisper cùng dạng nên không được trộn). */
+export const sourceKey = (key: string, source: Settings['source']) => (source === 'ocr' ? `${key}#ocr` : source === 'bilibili' ? `${key}#bili` : key)
 
 /** Bản lưu cũ (styleText/glossary/stylePreset) → profile. Giữ nguyên nếu đã có profiles. */
 export function migrateSettings(stored: Record<string, any>): Partial<Settings> {
   const { styleText, glossary, stylePreset, videoStyles: _vs, ...rest } = stored
   const out: Partial<Settings> = rest
+  // 'speech' cũ = phụ đề Bilibili trước, không có thì nghe: nay là nguồn 'bilibili'.
+  if (out.source === ('speech' as string)) out.source = 'bilibili'
   if (stored.profiles || styleText === undefined) return out
   const profiles = DEFAULT_SETTINGS.profiles.map((p) => ({ ...p }))
   const preset = profiles.find((p) => p.text === styleText)

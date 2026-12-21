@@ -118,8 +118,9 @@ Speech-to-text then costs about $0.02–0.05 per hour of video.
   - Pick from the list: English, Bahasa Indonesia, ไทย, 日本語, 한국어, Español, Português, Français, Deutsch, Русский.
   - Or type any language name, e.g. `Italiano` or `Tagalog`.
   - The built-in style profiles are written for Vietnamese viewers, so edit the style instructions when you translate into another language (see [section 5](#5-style-and-glossary)).
-- **Subtitle source**, for videos without Bilibili subtitles:
-  - **Speech recognition** (default): Whisper listens to the audio. Works on every video.
+- **Subtitle source**:
+  - **Bilibili subtitles (incl. AI)** (default): the video's own subtitles, including Bilibili's AI subtitles (log in to bilibili.com to get those). Free, but AI subtitles are heard from the audio, so they also transcribe song lyrics and follow the voice rather than the text in the picture. Videos without Bilibili subtitles fall back to speech recognition.
+  - **Speech recognition**: Whisper listens to the audio, even when the video has Bilibili subtitles. Works on every video.
   - **On-screen subtitles (OCR)**: many Bilibili videos have Chinese subtitles drawn into the picture, and these are more accurate than what Whisper hears (it often mishears homophones and merges several speakers into one line). For each chunk, the extension downloads the low-resolution (360p) video stream instead of the audio, cuts the bottom strip of 2 frames per second, stacks them into numbered images and asks a model on the translation connection to read them. Videos without subtitles in the picture get no subtitles, so switch back to speech recognition for those. About $0.05 per hour, plus about 200 MB of video download per hour.
   - You can also switch on the player or in the popup. Each source keeps its own saved transcript, so switching back does not redo the work.
 - **Model for reading on-screen subtitles**: must accept images and read Chinese well. Default `bytedance-seed/seed-2.0-mini` on OpenRouter.
@@ -154,7 +155,7 @@ Open any `bilibili.com/video/BV...` page. Paths with a locale such as `/en/video
 
 ![Translated subtitles on a Bilibili video](images/player-en.png)
 
-The top-right corner of the player has five things: the status line, the **↻ Re-translate** button (see [section 6](#6-re-translate-a-video)), the **subtitle source** (Speech or OCR, see [Other settings](#other-settings)), the **language picker** and the **lock** for the subtitle position. While unlocked, drag the subtitles to move them (for example over the video's own subtitles, together with the blurred background); double-click them to reset. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
+The top-right corner of the player has five things: the status line, the **↻ Re-translate** button (see [section 6](#6-re-translate-a-video)), the **subtitle source** (Bilibili, Speech or OCR, see [Other settings](#other-settings)), the **language picker** and the **lock** for the subtitle position. While unlocked, drag the subtitles to move them (for example over the video's own subtitles, together with the blurred background); double-click them to reset. Picking another language there re-translates the current video right away (without transcribing it again) and saves it as your default target language. Languages you typed yourself in the settings also appear in this list.
 
 **Status line**:
 
@@ -176,7 +177,7 @@ The top-right corner of the player has five things: the status line, the **↻ R
 
 - **Translate**: turn the whole extension on or off.
 - **Off for this video**: disable it on the current video only.
-- **Subtitle source**: speech recognition or on-screen subtitles (OCR), see [Other settings](#other-settings).
+- **Subtitle source**: Bilibili subtitles, speech recognition or on-screen subtitles (OCR), see [Other settings](#other-settings).
 - **Style for this video**: pick a style profile for this video. "Default (…)" uses the default profile. On other pages this picks the default profile.
 - The text box shows the selected profile's style instructions, and you can edit them right there:
   - **Save** overwrites the selected profile.
@@ -250,7 +251,7 @@ The translation model is rate-limited. The extension switches to the fallback mo
 If the main model is no longer available, the extension switches to the fallback model on its own and shows nothing. The message appears only when no model is left.
 
 **The video has AI subtitles but the extension still transcribes the audio.**
-Bilibili shows AI subtitles only to logged-in users. Log in to bilibili.com and reload the page.
+Bilibili shows AI subtitles only to logged-in users. Log in to bilibili.com and reload the page. Also check that the subtitle source is **Bilibili**: the Speech and OCR sources never use Bilibili subtitles.
 
 **Character names are translated inconsistently.**
 Add them to the **Glossary** of the profile you use, then click **↻ Re-translate**.

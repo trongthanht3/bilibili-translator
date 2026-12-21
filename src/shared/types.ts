@@ -71,7 +71,7 @@ export interface VideoInfo {
 }
 
 export type DisplayMode = 'bilingual' | 'vi'
-export type SubSource = 'speech' | 'ocr'
+export type SubSource = 'bilibili' | 'stt' | 'ocr'
 /** Vị trí và kiểu khung phụ đề trên player. */
 export type SubLayout = Pick<Settings, 'subX' | 'subY' | 'subLocked' | 'subBackdrop' | 'subBlur'>
 
@@ -113,8 +113,8 @@ export interface Settings {
   speakerLabels: boolean
   advancedModel: string
   /**
-   * Nguồn phụ đề khi video không có phụ đề Bilibili: nghe giọng nói (Whisper) hoặc đọc phụ đề in trên hình
-   * (OCR, model ocrModel qua kết nối dịch).
+   * Nguồn phụ đề: phụ đề của Bilibili (cả sub AI; video không có thì nghe giọng nói), nghe giọng nói (Whisper)
+   * hoặc đọc phụ đề in trên hình (OCR, model ocrModel qua kết nối dịch).
    */
   source: SubSource
   ocrModel: string

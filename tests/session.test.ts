@@ -60,7 +60,7 @@ describe('Session', () => {
     await play(5)
     expect(deps.sw.stt).not.toHaveBeenCalled()
     expect(deps.main.getAudioTrack).not.toHaveBeenCalled()
-    expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ key: 'BV1:7', cues: [{ id: '0', zh: '你好' }] }), expect.any(Function), expect.any(AbortSignal))
+    expect(deps.sw.translate).toHaveBeenCalledWith(expect.objectContaining({ key: 'BV1:7#bili', cues: [{ id: '0', zh: '你好' }] }), expect.any(Function), expect.any(AbortSignal))
     s.renderNow()
     expect(deps.overlay.render).toHaveBeenLastCalledWith(expect.objectContaining({ id: '0', vi: 'vi-0' }), 'bilingual', 22)
   })
@@ -75,6 +75,26 @@ describe('Session', () => {
     const c = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }], settings: { targetLang: 'Italiano' } })
     await c.s.start()
     expect(c.deps.main.getSubtitle).toHaveBeenCalledWith('BV1', 7, undefined)
+  })
+
+  it('speech and OCR sources ignore Bilibili subtitles (they are speech-recognized, not what the user picked)', async () => {
+    for (const source of ['stt', 'ocr'] as const) {
+      const { s, deps, play } = mkDeps({ sub: [{ id: '0', start: 0, end: 2, zh: '你好' }], settings: { source } })
+      await s.start()
+      await play(5)
+      expect(deps.main.getSubtitle).not.toHaveBeenCalled()
+      expect(deps.sw.stt).toHaveBeenCalled()
+      expect(deps.sw.loadCache).toHaveBeenCalledWith(source === 'ocr' ? 'BV1:7#ocr' : 'BV1:7')
+    }
+  })
+
+  it('Bilibili source falls back to speech recognition, sharing its transcript, when the video has no subtitles', async () => {
+    const { s, deps, play } = mkDeps({ settings: { source: 'bilibili' } })
+    await s.start()
+    await play(5)
+    expect(deps.main.getSubtitle).toHaveBeenCalled()
+    expect(deps.sw.loadCache).toHaveBeenCalledWith('BV1:7')
+    expect((deps.sw.stt.mock.calls[0] as unknown[])[0]).toMatchObject({ key: 'BV1:7', audioB64: expect.any(String) })
   })
 
   it('reuses cached translations for Bilibili subtitle cues (final review C2)', async () => {

@@ -1,10 +1,12 @@
 import { defineManifest } from '@crxjs/vite-plugin'
 import { VIDEO_PAGES } from './src/shared/pages.ts'
+import pkg from './package.json'
 
 export default defineManifest({
   manifest_version: 3,
   name: 'Bilibili Subtitle Translator',
-  version: '0.1.0',
+  version: pkg.version, // release: bump package.json, then push tag v<version>
+
   description: 'Translated subtitles for Bilibili videos, from Bilibili subtitles, by listening to the audio, or by reading on-screen text.',
   icons: { 16: 'icons/icon16.png', 32: 'icons/icon32.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' },
   permissions: ['storage', 'activeTab'],

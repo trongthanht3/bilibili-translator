@@ -2,6 +2,8 @@
 
 <p align="center"><img src="docs/images/logo.png" alt="BiliSub" width="200" /></p>
 
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/ahbnogcjgdoeeehnogihlbojfkkgmigp?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/bilibili-subtitle-transla/ahbnogcjgdoeeehnogihlbojfkkgmigp)
+[![CI](https://github.com/trongthanht3/bilibili-translator/actions/workflows/ci.yml/badge.svg)](https://github.com/trongthanht3/bilibili-translator/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
@@ -12,6 +14,8 @@ A Chrome / Edge extension that shows **real-time translated subtitles** on [bili
 - **Video has no subtitles**: it prefetches the audio ahead of the playhead, transcribes it with Whisper, and translates it with a fast LLM. It works about 90 seconds ahead of where you are watching, so subtitles appear on time instead of lagging behind.
 
 It runs on the free tier of [Groq](https://console.groq.com) by default, and works with any OpenAI-compatible API.
+
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/bilibili-subtitle-transla/ahbnogcjgdoeeehnogihlbojfkkgmigp)**
 
 ![Translated subtitles on a Bilibili video, with the status, re-translate button and language picker in the top-right corner](docs/images/player-en.png)
 
@@ -69,7 +73,11 @@ The API key never leaves the extension's service worker. Page scripts cannot rea
 
 ## Installation
 
-The extension is not on the Chrome Web Store yet. Build it from source:
+**Chrome Web Store (recommended):** install it from the [store page](https://chromewebstore.google.com/detail/bilibili-subtitle-transla/ahbnogcjgdoeeehnogihlbojfkkgmigp). It updates automatically. Edge can install it from the same page (allow extensions from other stores when Edge asks).
+
+**From a GitHub release:** download `bilibili-translator-<version>.zip` from the [latest release](https://github.com/trongthanht3/bilibili-translator/releases/latest), unzip it, then follow the "Then load it" steps below with the unzipped folder instead of `dist/`.
+
+**From source:**
 
 **Requirements:** Node.js 20+, and Chrome or Edge (any recent version).
 
@@ -163,9 +171,12 @@ npm run dev          # Vite dev build with HMR
 npm test             # unit tests (Vitest)
 npm run typecheck    # tsc --noEmit
 npm run build        # production build into dist/
+npm run package      # build, then zip dist/ into bilibili-translator-<version>.zip
 GROQ_API_KEY=... npm run smoke   # end-to-end: load dist/ into Edge, play a real video, measure latency
 npm run lab          # style lab at http://127.0.0.1:5174 (not part of the extension build): compare translation styles/models side by side on a real video
 ```
+
+**Releasing:** bump `version` in `package.json` (the manifest reads it from there), commit, then push a tag `v<version>` (for example `git tag v0.2.0 && git push origin v0.2.0`). The CI workflow runs the tests, builds the zip, packs a `.crx` signed with the `CRX_PRIVATE_KEY` repository secret, and publishes both on a GitHub release. Upload the same zip to the Chrome Web Store dashboard.
 
 The smoke test uses the locally installed Microsoft Edge. Playwright's bundled Chromium lacks H.264/AAC, so Bilibili videos won't play, and branded Chrome refuses `--load-extension`. Set `BLT_CHANNEL=chromium|chrome|msedge` to use another browser. Useful flags:
 

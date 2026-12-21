@@ -23,7 +23,11 @@ Contents:
 
 ## 1. Install
 
-The extension is not on the Chrome Web Store yet, so you build it once from source. You need [Node.js](https://nodejs.org) 20 or newer.
+The easiest way: install it from the **[Chrome Web Store](https://chromewebstore.google.com/detail/bilibili-subtitle-transla/ahbnogcjgdoeeehnogihlbojfkkgmigp)** and click **Add to Chrome**. It updates on its own. Edge can install it from the same page. Then continue with step 2.
+
+Or download the zip from the [latest GitHub release](https://github.com/trongthanht3/bilibili-translator/releases/latest), unzip it, and load the unzipped folder with steps 1–3 below.
+
+To build it yourself instead, you need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
 git clone https://github.com/trongthanht3/bilibili-translator.git
@@ -41,7 +45,7 @@ Then load it into your browser:
 
 Pin the extension icon to the toolbar (puzzle-piece icon, then the pin) so the popup is one click away.
 
-**Updating:** run `git pull`, `npm install` and `npm run build`, then click the reload button ↻ on the extension's card in `chrome://extensions`.
+**Updating** (only when built from source; the store version updates itself): run `git pull`, `npm install` and `npm run build`, then click the reload button ↻ on the extension's card in `chrome://extensions`.
 
 ## 2. Get an API key
 

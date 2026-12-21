@@ -21,7 +21,11 @@ Mục lục:
 
 ## 1. Cài đặt
 
-Extension chưa có trên Chrome Web Store, nên cần tự build một lần. Máy cần có [Node.js](https://nodejs.org) 20 trở lên.
+Cách dễ nhất: cài từ **[Chrome Web Store](https://chromewebstore.google.com/detail/bilibili-subtitle-transla/ahbnogcjgdoeeehnogihlbojfkkgmigp)** rồi bấm **Thêm vào Chrome**. Extension tự cập nhật. Edge cũng cài được từ trang này. Sau đó làm tiếp bước 2.
+
+Hoặc tải file zip ở [bản release mới nhất trên GitHub](https://github.com/trongthanht3/bilibili-translator/releases/latest), giải nén, rồi nạp thư mục vừa giải nén theo các bước 1–3 bên dưới.
+
+Muốn tự build thì máy cần có [Node.js](https://nodejs.org) 20 trở lên.
 
 ```bash
 git clone https://github.com/trongthanht3/bilibili-translator.git
@@ -39,7 +43,7 @@ Sau đó nạp vào trình duyệt:
 
 Nên ghim icon extension lên thanh công cụ (biểu tượng mảnh ghép → ghim) để mở popup nhanh.
 
-**Cập nhật bản mới:** chạy `git pull`, `npm install`, `npm run build`, rồi bấm nút ↻ (Reload) của extension trong trang `chrome://extensions`.
+**Cập nhật bản mới** (chỉ khi tự build; bản trên store tự cập nhật): chạy `git pull`, `npm install`, `npm run build`, rồi bấm nút ↻ (Reload) của extension trong trang `chrome://extensions`.
 
 ## 2. Lấy API key
 
